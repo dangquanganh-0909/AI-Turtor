@@ -1,0 +1,191 @@
+@model AI_Turtor.Models.User
+@{
+    ViewData["Title"] = "Cài Đặt Hệ Thống";
+    var isDark = Context.Request.Cookies["theme"] == "dark";
+}
+
+<div class="container mt-4 mb-5">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="h3 fw-bold"><i class="bi bi-gear-fill text-primary me-2"></i>Cài Đặt Cá Nhân</h1>
+            <p class="text-muted">Quản lý tài khoản, thay đổi mật khẩu và tuỳ biến dự án AI Tutor của bạn</p>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- Thông Tin Gói Dịch Vụ -->
+        <div class="col-md-12">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="background: linear-gradient(135deg, #0d6efd, #00d2ff); color: white;">
+                <div class="card-body p-4 position-relative">
+                    <i class="bi bi-shield-check position-absolute opacity-25" style="font-size: 8rem; top: -20px; right: 20px;"></i>
+                    <h5 class="fw-bold mb-3">Tình Trạng Thành Viên</h5>
+                    
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-white text-primary rounded-circle p-3 me-3">
+                            <i class="bi @(Model.Role == "Admin" ? "bi-award-fill" : (Model.Role == "UserActive" ? "bi-star-fill text-warning" : "bi-person-fill")) fs-3"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0 fw-bold">
+                                @if (Model.Role == "Admin") { <text>Quản Trị Viên (Admin)</text> }
+                                else if (Model.Role == "UserActive") { <text>Thành Viên Đặc Quyền (User Active)</text> }
+                                else { <text>Thành Viên Cơ Bản (Basic)</text> }
+                            </h4>
+                            <p class="mb-0 text-white-50">Email: @Model.Email</p>
+                        </div>
+                    </div>
+                    
+                    @if (Model.Role == "UserActive" && Model.ActiveRoleExpiration.HasValue)
+                    {
+                        var remainingDays = (Model.ActiveRoleExpiration.Value - DateTime.UtcNow).Days;
+                        <div class="mt-3 bg-white bg-opacity-25 rounded p-3">
+                            <p class="mb-0"><i class="bi bi-clock-history me-1"></i> Gói đặc quyền của bạn còn lại <strong>@remainingDays ngày</strong> (Hết hạn: @Model.ActiveRoleExpiration.Value.ToString("dd/MM/yyyy"))</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Hồ Sơ & Avatar -->
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-transparent border-bottom-0 pt-4 pb-0">
+                    <h5 class="fw-bold"><i class="bi bi-person-lines-fill text-primary me-2"></i>Hồ Sơ & Ảnh Đại Diện</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Phần Avatar -->
+                    <div class="text-center mb-4">
+                        <div class="position-relative d-inline-block">
+                            <img id="avatarPreview" src="@(string.IsNullOrEmpty(Model.AvatarUrl) ? "https://ui-avatars.com/api/?name=" + Model.Username + "&background=0D8ABC&color=fff&size=128" : Model.AvatarUrl)" 
+                                 class="rounded-circle shadow-sm border border-3 border-white" 
+                                 style="width: 120px; height: 120px; object-fit: cover;" alt="Avatar">
+                            <button class="btn btn-sm btn-primary position-absolute bottom-0 end-0 rounded-circle p-2 shadow" type="button" onclick="document.getElementById('avatarInput').click()">
+                                <i class="bi bi-camera-fill"></i>
+                            </button>
+                        </div>
+                        <form id="avatarForm" asp-action="UpdateAvatar" method="post" enctype="multipart/form-data" class="mt-3">
+                            @Html.AntiForgeryToken()
+                            <input type="file" id="avatarInput" name="avatar" class="d-none" accept="image/*" onchange="previewImage(this)">
+                            <div id="avatarActions" class="d-none mt-2">
+                                <button type="submit" class="btn btn-sm btn-success rounded-pill px-3">Xác nhận đổi ảnh</button>
+                                <button type="button" class="btn btn-sm btn-light rounded-pill px-3" onclick="cancelPreview()">Hủy</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <form asp-action="UpdateProfile" method="post">
+                        <div class="mb-4">
+                            <label class="form-label fw-semibold text-muted">Tên hiển thị</label>
+                            <input type="text" name="username" class="form-control form-control-lg bg-light" value="@Model.Username" required />
+                        </div>
+                        <button type="submit" class="btn btn-primary px-4 fw-bold rounded-pill">Lưu Tên Hiển Thị</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cài Đặt Giao Diện -->
+        <div class="col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-header bg-transparent border-bottom-0 pt-4 pb-0">
+                    <h5 class="fw-bold"><i class="bi bi-palette-fill text-primary me-2"></i>Giao Diện Giao Tiếp</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-4">Tuỳ chỉnh màu sắc môi trường học tập AI phù hợp với mắt của bạn.</p>
+                    
+                    <div class="d-flex align-items-center justify-content-between p-3 border rounded-3 @(isDark ? "border-secondary" : "")">
+                        <div>
+                            <h6 class="fw-bold mb-1">Chế độ Ban Đêm (Dark Mode)</h6>
+                            <p class="mb-0 text-muted small">Cải thiện trải nghiệm nhìn trong môi trường thiếu sáng</p>
+                        </div>
+                        <div class="form-check form-switch fs-3 mb-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="themeSwitch" @(isDark ? "checked" : "") onchange="toggleTheme(this.checked)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Đổi Mật Khẩu -->
+        <div class="col-md-12 mt-4">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-transparent border-bottom-0 pt-4 pb-0">
+                    <h5 class="fw-bold"><i class="bi bi-shield-lock-fill text-primary me-2"></i>Đổi Mật Khẩu</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="ChangePassword" method="post" class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-muted">Mật khẩu hiện tại</label>
+                            <input type="password" name="currentPassword" class="form-control bg-light" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-muted">Mật khẩu mới</label>
+                            <input type="password" name="newPassword" class="form-control bg-light" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold text-muted">Xác nhận mật khẩu</label>
+                            <input type="password" name="confirmPassword" class="form-control bg-light" required />
+                        </div>
+                        <div class="col-12 mt-4">
+                            <button type="submit" class="btn btn-primary px-4 fw-bold rounded-pill">Cập Nhật Mật Khẩu</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function toggleTheme(isDark) {
+        const themeStr = isDark ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-bs-theme', themeStr);
+        
+        try {
+            const formData = new URLSearchParams();
+            formData.append('themeStr', themeStr);
+
+            await fetch('/Settings/SetTheme', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: formData
+            });
+        } catch (error) {
+            console.error('Lỗi khi lưu theme:', error);
+        }
+    }
+
+    const originalAvatar = document.getElementById('avatarPreview').src;
+
+    function previewImage(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('avatarPreview').src = e.target.result;
+                document.getElementById('avatarActions').classList.remove('d-none');
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function cancelPreview() {
+        document.getElementById('avatarPreview').src = originalAvatar;
+        document.getElementById('avatarInput').value = '';
+        document.getElementById('avatarActions').classList.add('d-none');
+    }
+</script>

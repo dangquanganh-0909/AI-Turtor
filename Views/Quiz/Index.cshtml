@@ -1,0 +1,160 @@
+@model List<AI_Turtor.Models.Quiz>
+@{
+    ViewData["Title"] = "Bài Kiểm Tra";
+}
+
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="h3">Bài Kiểm Tra Tương Tác</h1>
+            <p class="text-muted">Kiểm tra kiến thức và cải thiện việc học tập của bạn</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <!-- Nút này có thể chuyển hướng sang trang Documents để chọn tài liệu tạo Quiz -->
+            <a href="/Documents" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Đi Tới Tài Liệu Để Tạo Quiz
+            </a>
+        </div>
+    </div>
+
+    <!-- Tabs for Available and My Results -->
+    <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="availableTab" data-bs-toggle="tab" data-bs-target="#available" type="button" role="tab">
+                Bài Kiểm Tra Của Tôi
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="resultsTab" data-bs-toggle="tab" data-bs-target="#results" type="button" role="tab">
+                Kết Quả (Xem trong Tiến Độ)
+            </button>
+        </li>
+    </ul>
+
+    <!-- Available Quizzes Tab -->
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="available" role="tabpanel">
+            <div class="row">
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var quiz in Model)
+                    {
+                        <div class="col-md-4 mb-4">
+                            <div class="card h-100 hover-shadow transition border-0 shadow-sm">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-3">
+                                        <div class="bg-primary-subtle text-primary rounded-circle p-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                            <i class="bi bi-journal-text fs-4"></i>
+                                        </div>
+                                        <span class="badge bg-secondary">@(quiz.Questions?.Count ?? 10) câu hỏi</span>
+                                    </div>
+                                    <h5 class="card-title fw-bold text-truncate" title="@quiz.Title">@quiz.Title</h5>
+                                    <p class="text-muted small mb-0"><i class="bi bi-calendar3 me-1"></i> Ngày tạo: @quiz.CreatedDate.ToString("dd/MM/yyyy")</p>
+                                </div>
+                                <div class="card-footer bg-transparent border-top-0 pt-0">
+                                    <a href="/Quiz/Take/@quiz.QuizId" class="btn btn-primary w-100 fw-semibold">
+                                        <i class="bi bi-play-circle me-1"></i> Bắt đầu làm bài
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="col-12">
+                        <div class="text-center py-5 bg-light rounded-4 border border-dashed">
+                            <i class="bi bi-question-circle" style="font-size: 3.5rem; color: #adb5bd;"></i>
+                            <h5 class="text-muted mt-3 fw-bold">Chưa có bài kiểm tra nào</h5>
+                            <p class="text-muted">Hãy tải lên tài liệu và AI sẽ tự động tạo bài kiểm tra cho bạn!</p>
+                            <a href="/Documents" class="btn btn-outline-primary mt-2">Đến trang Tài liệu ngay</a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- My Results Tab -->
+        <div class="tab-pane fade" id="results" role="tabpanel">
+            <div class="row">
+                <div class="col-12">
+                    @{
+                        var quizResults = ViewBag.QuizResults as List<AI_Turtor.Models.QuizResult>;
+                        if (quizResults != null && quizResults.Any())
+                        {
+                            <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle mb-0">
+                                        <thead class="bg-light">
+                                            <tr>
+                                                <th class="ps-4 py-3">Bài Kiểm Tra</th>
+                                                <th class="py-3">Kết Quả</th>
+                                                <th class="py-3">Hoàn Thành Lúc</th>
+                                                <th class="text-end pe-4 py-3">Thao Tác</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var result in quizResults)
+                                            {
+                                                var parentQuiz = Model?.FirstOrDefault(q => q.QuizId == result.QuizId);
+                                                var quizTitle = parentQuiz != null ? parentQuiz.Title : "Bài kiểm tra đã bị xoá";
+                                                
+                                                <tr>
+                                                    <td class="ps-4">
+                                                        <div class="d-flex align-items-center">
+                                                            <div class="bg-primary bg-opacity-10 text-primary rounded p-2 me-3">
+                                                                <i class="bi bi-file-earmark-check fs-5"></i>
+                                                            </div>
+                                                            <p class="mb-0 fw-semibold text-truncate" style="max-width: 250px;" title="@quizTitle">@quizTitle</p>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <div class="d-flex flex-column">
+                                                            <div class="d-flex justify-content-between mb-1" style="width: 150px;">
+                                                                <small class="text-muted">Đúng: <span class="text-dark fw-bold">@(Math.Round((double)result.Score * result.TotalQuestions / 100.0))/@result.TotalQuestions</span></small>
+                                                                <small class="text-primary fw-bold">@result.Score%</small>
+                                                            </div>
+                                                            <div class="progress" style="height: 6px; width: 150px;">
+                                                                <div class="progress-bar @(result.Score >= 80 ? "bg-success" : (result.Score >= 50 ? "bg-warning" : "bg-danger"))" role="progressbar" style="width: @result.Score%;" aria-valuenow="@result.Score" aria-valuemin="0" aria-valuemax="100"></div>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <small class="text-muted"><i class="bi bi-clock me-1"></i> @result.CompletedDate.ToString("HH:mm - dd/MM/yyyy")</small>
+                                                    </td>
+                                                    <td class="text-end pe-4">
+                                                        @if(parentQuiz != null)
+                                                        {
+                                                            <a href="/Quiz/Take/@result.QuizId" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                                                <i class="bi bi-arrow-repeat me-1"></i> Làm lại
+                                                            </a>
+                                                        }
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="text-center py-5 bg-light rounded-4">
+                                <i class="bi bi-clipboard-x" style="font-size: 3.5rem; color: #adb5bd;"></i>
+                                <h5 class="text-muted mt-3 fw-bold">Chưa có lịch sử làm bài</h5>
+                                <p class="text-muted mb-4">Bạn chưa hoàn thành bài kiểm tra nào. Bắt đầu ngay hôm nay nhé!</p>
+                                <button class="btn btn-primary" onclick="document.getElementById('availableTab').click()">Xem Bài Kiểm Tra</button>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .hover-shadow { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .hover-shadow:hover { transform: translateY(-4px); box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important; }
+    .border-dashed { border-style: dashed !important; border-width: 2px !important; }
+</style>

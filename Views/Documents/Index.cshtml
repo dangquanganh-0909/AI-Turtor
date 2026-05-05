@@ -1,0 +1,450 @@
+@model IEnumerable<AI_Turtor.Models.Document>
+@{
+    ViewData["Title"] = "Tài Liệu";
+}
+
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="h3">Tài Liệu Của Tôi</h1>
+            <p class="text-muted">Quản lý và sắp xếp tài liệu học tập của bạn</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                <i class="bi bi-cloud-upload"></i> Tải Lên Tài Liệu
+            </button>
+        </div>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text bg-white">
+                    <i class="bi bi-search"></i>
+                </span>
+                <input type="text" class="form-control" placeholder="Tìm kiếm tài liệu..." id="searchInput">
+            </div>
+        </div>
+        <div class="col-md-6">
+            <select class="form-select" id="categoryFilter">
+                <option value="">Tất Cả Danh Mục</option>
+                <option value="math">Toán Học</option>
+                <option value="science">Khoa Học</option>
+                <option value="programming">Lập Trình</option>
+                <option value="languages">Ngôn Ngữ</option>
+                <option value="history">Lịch Sử</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Documents Grid -->
+    <div class="row">
+        @if (Model != null && Model.Any())
+        {
+            foreach (var doc in Model)
+            {
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100 hover-shadow transition">
+                        <div class="card-body text-center">
+                            <i class="bi bi-file-earmark-text text-primary mb-3" style="font-size: 2.5rem;"></i>
+                            <h5 class="card-title text-truncate" title="@doc.FileName">@doc.FileName</h5>
+                            <p class="text-muted small">Đã tải lên: @doc.UploadDate.ToString("dd/MM/yyyy HH:mm")</p>
+                        </div>
+                        <div class="card-footer bg-transparent border-top-0 d-flex flex-wrap gap-2 justify-content-center">
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewDocument(@doc.DocumentId, '@System.Text.Json.JsonEncodedText.Encode(doc.FileName)')"><i class="bi bi-eye"></i> Xem</button>
+                            <button class="btn btn-sm btn-outline-info" onclick="summarizeDocument(@doc.DocumentId, this)"><i class="bi bi-card-text"></i> Tóm Tắt</button>
+                            <button class="btn btn-sm btn-outline-success" onclick="generateQuiz(@doc.DocumentId, this)"><i class="bi bi-magic"></i> Tạo Quiz</button>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteDocument(@doc.DocumentId)"><i class="bi bi-trash"></i> Xóa</button>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-12">
+                <div class="text-center py-5">
+                    <i class="bi bi-file-earmark" style="font-size: 3rem; color: #ccc;"></i>
+                    <h5 class="text-muted mt-3">Chưa có tài liệu nào</h5>
+                    <p class="text-muted">Hãy tải lên tài liệu đầu tiên của bạn để bắt đầu</p>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- View Document Modal -->
+<div class="modal fade" id="viewDocModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="viewDocModalTitle">Nội Dung Tài Liệu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="viewDocLoading" class="text-center py-4">
+                    <div class="spinner-border text-primary"></div>
+                    <p class="mt-2 text-muted">Đang tải nội dung...</p>
+                </div>
+                <pre id="viewDocContent" class="p-3 bg-light rounded" style="white-space: pre-wrap; word-break: break-word; display: none; max-height: 65vh; overflow-y: auto; font-family: inherit;"></pre>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Summarize Document Modal -->
+<div class="modal fade" id="summarizeModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-magic"></i> Tóm Tắt Tài Liệu (AI)</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="summarizeDocContent" class="p-3 bg-light rounded" style="white-space: pre-wrap; word-break: break-word; font-family: inherit;"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Choose Chapter & Create Quiz Modal -->
+<div class="modal fade" id="quizSettingsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-gear-fill me-2"></i>Cấu hình Bài Kiểm Tra</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" id="quizCurrentDocId" value="" />
+                
+                <div class="mb-4">
+                    <label class="form-label fw-bold">1. Chọn số lượng câu hỏi</label>
+                    <select class="form-select" id="quizQuestionCount">
+                        <option value="5">5 câu (Nhanh)</option>
+                        <option value="10" selected>10 câu (Tiêu chuẩn)</option>
+                        @if (ViewBag.UserRole != "Basic")
+                        {
+                            <option value="15">15 câu (Nâng cao)</option>
+                            <option value="20">20 câu (Chi tiết)</option>
+                            <option value="30">30 câu (Tối đa)</option>
+                        }
+                        else
+                        {
+                            <option value="15" disabled>15 câu (Mở khóa cho User Active)</option>
+                            <option value="20" disabled>20 câu (Mở khóa cho User Active)</option>
+                            <option value="30" disabled>30 câu (Mở khóa cho User Active)</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label fw-bold">2. Chọn phạm vi kiến thức (Chương)</label>
+                    <div id="loadingChapters" class="text-center py-3">
+                        <div class="spinner-border spinner-border-sm text-success" role="status"></div>
+                        <span class="ms-2 text-muted small">AI đang đọc và phân tích mục lục...</span>
+                    </div>
+                    <!-- Danh sách chương sẽ được chèn vào đây bởi JS -->
+                    <div id="chapterListContainer" class="list-group d-none" style="max-height: 250px; overflow-y: auto;">
+                        <label class="list-group-item">
+                            <input class="form-check-input me-1" type="radio" name="chapterSelection" value="" checked>
+                            Toàn bộ tài liệu
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-success" id="btnConfirmGenerateQuiz" onclick="submitQuizGeneration()">
+                    <i class="bi bi-magic me-1"></i>Tạo Bài Kiểm Tra
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Tải Lên Tài Liệu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="docTitle" class="form-label">Tiêu Đề Tài Liệu</label>
+                        <input type="text" class="form-control" id="docTitle" placeholder="vd: Ghi Chú Giải Tích">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Danh Mục</label>
+                        <select class="form-select" id="category">
+                            <option>Chọn danh mục</option>
+                            <option>Toán Học</option>
+                            <option>Khoa Học</option>
+                            <option>Lập Trình</option>
+                            <option>Ngôn Ngữ</option>
+                            <option>Lịch Sử</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="fileInput" class="form-label">Chọn Tệp</label>
+                        <input type="file" class="form-control" id="fileInput" accept=".pdf,.doc,.docx,.txt" required>
+                        <small class="text-muted d-block mt-2">
+                            Định dạng được hỗ trợ: PDF, DOC, DOCX, TXT 
+                            <strong class="text-danger">
+                                @(ViewBag.UserRole == "Basic" ? "(Tối đa 10MB - Basic)" : "(Tối đa 30MB - Active/Admin)")
+                            </strong>
+                        </small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="button" class="btn btn-primary" id="uploadBtn">Tải Lên</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .hover-shadow {
+        transition: box-shadow 0.3s ease;
+    }
+
+    .hover-shadow:hover {
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    }
+
+    .transition {
+        transition: all 0.3s ease;
+    }
+</style>
+
+<script>
+document.getElementById('uploadBtn').addEventListener('click', async function() {
+    const fileInput = document.getElementById('fileInput');
+    const docTitle = document.getElementById('docTitle').value.trim();
+    
+    if (!docTitle) {
+        Toast.fire({ icon: 'warning', title: 'Vui lòng nhập tiêu đề tài liệu', ...getSwalConfig() });
+        return;
+    }
+
+    if (!fileInput.files || fileInput.files.length === 0) {
+        Toast.fire({ icon: 'warning', title: 'Vui lòng chọn tệp', ...getSwalConfig() });
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('docTitle', docTitle);
+    formData.append('fileInput', fileInput.files[0]);
+
+    try {
+        const response = await fetch('/Documents/Upload', {
+            method: 'POST',
+            body: formData
+        });
+
+        const data = await response.json();
+        
+        if (data.success) {
+            Toast.fire({ icon: 'success', title: data.message, ...getSwalConfig() });
+            // Close modal and refresh page
+            bootstrap.Modal.getInstance(document.getElementById('uploadModal')).hide();
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            Swal.fire({ icon: 'error', title: 'Lỗi', text: data.message, ...getSwalConfig() });
+        }
+    } catch (error) {
+        Swal.fire({ icon: 'error', title: 'Lỗi kết nối', text: error.message, ...getSwalConfig() });
+    }
+});
+
+async function deleteDocument(id) {
+    confirmDelete('Xóa Tài Liệu?', 'Thao tác này sẽ xóa vĩnh viễn tài liệu và không thể hoàn tác.', async () => {
+        try {
+            const response = await fetch('/Documents/Delete/' + id, {
+                method: 'POST'
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                Toast.fire({ icon: 'success', title: data.message, ...getSwalConfig() });
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                Swal.fire({ icon: 'error', title: 'Lỗi', text: data.message, ...getSwalConfig() });
+            }
+        } catch (error) {
+            Swal.fire({ icon: 'error', title: 'Lỗi kết nối', text: error.message, ...getSwalConfig() });
+        }
+    });
+}
+
+async function viewDocument(id, fileName) {
+    // Reset modal state
+    document.getElementById('viewDocModalTitle').textContent = fileName || 'Nội Dung Tài Liệu';
+    document.getElementById('viewDocLoading').style.display = 'block';
+    document.getElementById('viewDocContent').style.display = 'none';
+    document.getElementById('viewDocContent').textContent = '';
+
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('viewDocModal'));
+    modal.show();
+
+    try {
+        const response = await fetch('/Documents/ViewContent?id=' + id);
+        const data = await response.json();
+
+        document.getElementById('viewDocLoading').style.display = 'none';
+        document.getElementById('viewDocContent').style.display = 'block';
+
+        if (data.success) {
+            document.getElementById('viewDocContent').textContent = data.content;
+        } else {
+            document.getElementById('viewDocContent').textContent = 'Lỗi: ' + data.message;
+        }
+    } catch (error) {
+        document.getElementById('viewDocLoading').style.display = 'none';
+        document.getElementById('viewDocContent').style.display = 'block';
+        document.getElementById('viewDocContent').textContent = 'Lỗi kết nối: ' + error.message;
+    }
+}
+
+async function generateQuiz(id, btnElement) {
+    const originalText = btnElement.innerHTML;
+    btnElement.disabled = true;
+    btnElement.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Phân tích...';
+
+    try {
+        // 1. Lưu lại DocumentID
+        document.getElementById('quizCurrentDocId').value = id;
+        
+        // 2. Mở Modal
+        const modal = new bootstrap.Modal(document.getElementById('quizSettingsModal'));
+        modal.show();
+        
+        // 3. Reset UI
+        document.getElementById('loadingChapters').classList.remove('d-none');
+        document.getElementById('chapterListContainer').classList.add('d-none');
+        document.getElementById('chapterListContainer').innerHTML = `
+            <label class="list-group-item list-group-item-success">
+                <input class="form-check-input me-2" type="radio" name="chapterSelection" value="Toàn bộ tài liệu" checked>
+                <i class="bi bi-journals me-1"></i> <strong>Toàn bộ nội dung tài liệu</strong>
+            </label>
+        `;
+
+        // 4. Fetch AI Extracted Chapters
+        const response = await fetch(`/Documents/ExtractChapters?id=${id}`, {
+            method: 'POST'
+        });
+        const data = await response.json();
+        
+        if (data.success && data.chapters && data.chapters.length > 0) {
+            const container = document.getElementById('chapterListContainer');
+            // Bỏ tuỳ chọn dummy nếu AI trả về "Toàn bộ tài liệu" là tuỳ chọn duy nhất để tránh duplicate
+            if (!(data.chapters.length === 1 && data.chapters[0] === "Toàn bộ tài liệu")) {
+                data.chapters.forEach((chapter, index) => {
+                    const label = document.createElement('label');
+                    label.className = 'list-group-item list-group-item-action';
+                    label.innerHTML = `
+                        <input class="form-check-input me-2" type="radio" name="chapterSelection" value="${escapeHtmlForAttr(chapter)}">
+                        <span>${escapeHtml(chapter)}</span>
+                    `;
+                    container.appendChild(label);
+                });
+            }
+        }
+    } catch (error) {
+        console.error("Extract chapters error:", error);
+    } finally {
+        // Hoàn tất load, hiển thị danh sách
+        document.getElementById('loadingChapters').classList.add('d-none');
+        document.getElementById('chapterListContainer').classList.remove('d-none');
+        btnElement.disabled = false;
+        btnElement.innerHTML = originalText;
+    }
+}
+
+async function submitQuizGeneration() {
+    const btn = document.getElementById('btnConfirmGenerateQuiz');
+    const docId = document.getElementById('quizCurrentDocId').value;
+    const numQ = document.getElementById('quizQuestionCount').value;
+    const selectedChapter = document.querySelector('input[name="chapterSelection"]:checked')?.value || "Toàn bộ tài liệu";
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>AI Đang tạo Quiz...';
+
+    try {
+        const formData = new URLSearchParams();
+        formData.append('documentId', docId);
+        formData.append('numberOfQuestions', numQ);
+        formData.append('chapterName', selectedChapter);
+
+        const response = await fetch(`/Quiz/GenerateQuiz`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            window.location.href = `/Quiz/Take/${data.quizId}`;
+        } else {
+            Swal.fire({ icon: 'error', title: 'Lỗi tạo bài tập', text: data.message, ...getSwalConfig() });
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-magic me-1"></i>Tạo Bài Kiểm Tra';
+        }
+    } catch (error) {
+        Swal.fire({ icon: 'error', title: 'Lỗi kết nối', text: error.message, ...getSwalConfig() });
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-magic me-1"></i>Tạo Bài Kiểm Tra';
+    }
+}
+
+function escapeHtml(str) {
+    const p = document.createElement('p');
+    p.textContent = str;
+    return p.innerHTML;
+}
+function escapeHtmlForAttr(str) {
+    return str.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+async function summarizeDocument(id, btnElement) {
+    const originalText = btnElement.innerHTML;
+    btnElement.disabled = true;
+    btnElement.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Đang tóm tắt...';
+
+    try {
+        const response = await fetch(`/Documents/Summarize?id=${id}`, {
+            method: 'POST'
+        });
+        const data = await response.json();
+
+        if (data.success) {
+            document.getElementById('summarizeDocContent').textContent = data.summary;
+            const modal = new bootstrap.Modal(document.getElementById('summarizeModal'));
+            modal.show();
+        } else {
+            Swal.fire({ icon: 'error', title: 'Lỗi', text: data.message, ...getSwalConfig() });
+        }
+    } catch (error) {
+        Swal.fire({ icon: 'error', title: 'Lỗi kết nối', text: error.message, ...getSwalConfig() });
+    } finally {
+        btnElement.disabled = false;
+        btnElement.innerHTML = originalText;
+    }
+}
+</script>

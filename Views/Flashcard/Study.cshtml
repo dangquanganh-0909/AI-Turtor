@@ -1,0 +1,148 @@
+@model AI_Turtor.Models.Flashcard
+@{
+    ViewData["Title"] = "Ôn Tập Flashcard";
+    var totalDue = (int)(ViewBag.TotalDue ?? 1);
+}
+
+<div class="container mt-5 mb-5" style="max-width: 700px;">
+    <div class="d-flex align-items-center justify-content-between mb-4">
+        <a href="/Flashcard" class="btn btn-outline-secondary rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i>Quay Lại
+        </a>
+        <div class="text-center">
+            <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill">
+                <i class="bi bi-card-heading me-1"></i>Còn <span id="remaining-count">@totalDue</span> thẻ cần ôn
+            </span>
+        </div>
+        <div style="width: 100px;"></div>
+    </div>
+
+    <!-- Flip Card -->
+    <div class="flip-card mx-auto mb-5" id="flashcard-container" onclick="flipCard()">
+        <div class="flip-card-inner" id="flip-inner">
+            <!-- Mặt Trước -->
+            <div class="flip-card-front">
+                <div class="card border-0 shadow rounded-4 p-5 text-center h-100 d-flex flex-column justify-content-center">
+                    <div class="text-muted small mb-3 text-uppercase fw-bold letter-spacing-1">
+                        <i class="bi bi-question-circle me-1"></i>Câu Hỏi
+                    </div>
+                    <h3 class="fw-bold" style="line-height: 1.5;">@Model.Front</h3>
+                    <div class="mt-4 text-muted small">
+                        <i class="bi bi-hand-index-thumb me-1"></i>Nhấn để xem đáp án
+                    </div>
+                </div>
+            </div>
+            <!-- Mặt Sau -->
+            <div class="flip-card-back">
+                <div class="card border-0 shadow rounded-4 p-5 text-center h-100 d-flex flex-column justify-content-center"
+                     style="background: linear-gradient(135deg, #667eea, #764ba2); color: white;">
+                    <div class="small mb-3 text-uppercase fw-bold opacity-75">
+                        <i class="bi bi-lightbulb me-1"></i>Đáp Án
+                    </div>
+                    <h3 class="fw-bold" style="line-height: 1.5;">@Model.Back</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rating Buttons (ẩn đến khi lật thẻ) -->
+    <div id="rating-panel" class="d-none">
+        <p class="text-center text-muted fw-semibold mb-3">Bạn nhớ bài ở mức nào?</p>
+        <div class="d-flex gap-2 justify-content-center flex-wrap">
+            <button onclick="rateCard(0)" class="btn btn-danger rounded-pill px-4 fw-bold">
+                <i class="bi bi-x-circle me-1"></i>Quên
+            </button>
+            <button onclick="rateCard(2)" class="btn btn-warning rounded-pill px-4 fw-bold">
+                <i class="bi bi-emoji-frown me-1"></i>Khó
+            </button>
+            <button onclick="rateCard(3)" class="btn btn-info text-white rounded-pill px-4 fw-bold">
+                <i class="bi bi-emoji-neutral me-1"></i>Ổn
+            </button>
+            <button onclick="rateCard(5)" class="btn btn-success rounded-pill px-4 fw-bold">
+                <i class="bi bi-emoji-smile me-1"></i>Dễ
+            </button>
+        </div>
+    </div>
+
+    <!-- Hiệu ứng hoàn thành -->
+    <div id="done-panel" class="d-none text-center">
+        <div class="display-1">🎉</div>
+        <h4 class="fw-bold mt-3">Đã ôn xong tất cả thẻ hôm nay!</h4>
+        <p class="text-muted">Tuyệt vời! Hãy quay lại vào ngày mai để ôn tiếp.</p>
+        <a href="/Flashcard" class="btn btn-primary rounded-pill px-5 fw-bold mt-2">Về Trang Flashcard</a>
+    </div>
+</div>
+
+<style>
+    .flip-card {
+        width: 100%;
+        height: 280px;
+        perspective: 1000px;
+        cursor: pointer;
+    }
+    .flip-card-inner {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        transform-style: preserve-3d;
+    }
+    .flip-card-inner.flipped {
+        transform: rotateY(180deg);
+    }
+    .flip-card-front, .flip-card-back {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        backface-visibility: hidden;
+    }
+    .flip-card-back {
+        transform: rotateY(180deg);
+    }
+    .flip-card:hover .flip-card-inner:not(.flipped) {
+        transform: rotateY(5deg);
+    }
+</style>
+
+<script>
+    let isFlipped = false;
+    const currentCardId = @Model.FlashcardId;
+
+    function flipCard() {
+        const inner = document.getElementById('flip-inner');
+        const ratingPanel = document.getElementById('rating-panel');
+        isFlipped = !isFlipped;
+        inner.classList.toggle('flipped', isFlipped);
+        if (isFlipped) {
+            ratingPanel.classList.remove('d-none');
+            document.getElementById('flashcard-container').style.cursor = 'default';
+            document.getElementById('flashcard-container').onclick = null;
+        }
+    }
+
+    async function rateCard(rating) {
+        const buttons = document.querySelectorAll('#rating-panel button');
+        buttons.forEach(b => b.disabled = true);
+
+        try {
+            const response = await fetch('/Flashcard/Rate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `flashcardId=${currentCardId}&rating=${rating}`
+            });
+            const data = await response.json();
+
+            if (data.remainingCount > 0) {
+                // Còn thẻ → reload trang để lấy thẻ tiếp theo
+                window.location.reload();
+            } else {
+                // Hết thẻ → hiện panel hoàn thành
+                document.getElementById('flashcard-container').classList.add('d-none');
+                document.getElementById('rating-panel').classList.add('d-none');
+                document.getElementById('done-panel').classList.remove('d-none');
+            }
+        } catch (e) {
+            buttons.forEach(b => b.disabled = false);
+        }
+    }
+</script>

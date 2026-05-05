@@ -1,0 +1,111 @@
+@model IEnumerable<AI_Turtor.Models.Document>
+@{
+    ViewData["Title"] = "Quản lý Tài Liệu Hệ Thống";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3"><i class="bi bi-file-earmark-fill text-success me-2"></i>Quản lý Tài Liệu</h1>
+            <p class="text-muted">Kiểm soát và dọn dẹp dữ liệu lưu trữ trên Server</p>
+        </div>
+        <a href="/Admin" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Về Dashboard</a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4">Tên File</th>
+                            <th>Người Đăng Tải</th>
+                            <th>Kích Thước</th>
+                            <th>Ngày Đăng</th>
+                            <th class="text-end pe-4">Thao Tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">
+                                    <i>Hệ thống chưa có tài liệu nào.</i>
+                                </td>
+                            </tr>
+                        }
+                        @foreach (var doc in Model)
+                        {
+                            <tr id="doc_row_@doc.DocumentId">
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-success bg-opacity-10 text-success p-2 rounded d-flex align-items-center justify-content-center me-3">
+                                            <i class="bi bi-file-earmark-text fs-5"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0 fw-bold">@doc.FileName</h6>
+                                            <small class="text-muted text-break" style="max-width: 250px; display:inline-block">/uploads/@System.IO.Path.GetFileName(doc.FilePath)</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">
+                                        <i class="bi bi-person me-1"></i>@(doc.User?.Username ?? "Unknown")
+                                    </span>
+                                </td>
+                                <td>
+                                    @{
+                                        long size = 0;
+                                        if (System.IO.File.Exists(doc.FilePath)) {
+                                            size = new System.IO.FileInfo(doc.FilePath).Length;
+                                        }
+                                    }
+                                    @(size > 0 ? (size / 1024 < 1024 ? $"{size / 1024} KB" : $"{size / 1024 / 1024.0:F2} MB") : "Không xác định")
+                                </td>
+                                <td>
+                                    @doc.UploadDate.ToString("dd/MM/yyyy HH:mm")
+                                </td>
+                                <td class="text-end pe-4">
+                                    <button class="btn btn-sm btn-outline-danger" onclick="deleteDocumentFromAdmin(@doc.DocumentId, '@doc.FileName')">
+                                        <i class="bi bi-trash"></i> Xóa cứng
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function deleteDocumentFromAdmin(docId, fileName) {
+        confirmDelete('CẢNH BÁO QUAN TRỌNG!', 
+            `Hành động này sẽ xóa vĩnh viễn file [${fileName}] trên server. Không thể khôi phục! Xác nhận xoá?`, 
+            async () => {
+                try {
+                    const formData = new URLSearchParams();
+                    formData.append('documentId', docId);
+
+                    const response = await fetch('/Admin/DeleteDocument', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: formData
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        document.getElementById(`doc_row_${docId}`).remove();
+                        Toast.fire({ icon: 'success', title: 'File tài liệu đã bị xoá vĩnh viễn!', ...getSwalConfig() });
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Lỗi', text: data.message, ...getSwalConfig() });
+                    }
+                } catch (error) {
+                    Swal.fire({ icon: 'error', title: 'Lỗi kết nối', text: error.message, ...getSwalConfig() });
+                }
+            }
+        );
+    }
+</script>

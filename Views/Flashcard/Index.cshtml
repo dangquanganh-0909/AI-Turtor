@@ -1,0 +1,182 @@
+@model List<AI_Turtor.Models.Flashcard>
+@{
+    ViewData["Title"] = "Flashcard";
+    var dueCount = (int)(ViewBag.DueCount ?? 0);
+    var documents = ViewBag.Documents as List<AI_Turtor.Models.Document> ?? new();
+}
+
+<div class="container mt-4 mb-5">
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
+        <div>
+            <h1 class="h3 fw-bold mb-1"><i class="bi bi-card-heading text-primary me-2"></i>Flashcard Thông Minh</h1>
+            <p class="text-muted mb-0">Học theo phương pháp nhắc lại ngắt quãng (Spaced Repetition)</p>
+        </div>
+        @if (dueCount > 0)
+        {
+            <a href="/Flashcard/Study" class="btn btn-primary btn-lg fw-bold rounded-pill px-4 shadow">
+                <i class="bi bi-play-circle-fill me-2"></i>Ôn Tập Ngay
+                <span class="badge bg-white text-primary ms-2">@dueCount</span>
+            </a>
+        }
+        else
+        {
+            <span class="btn btn-success btn-lg fw-bold rounded-pill px-4 disabled">
+                <i class="bi bi-check-circle-fill me-2"></i>Hoàn thành hôm nay! 🎉
+            </span>
+        }
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- Panel tạo thẻ -->
+        <div class="col-lg-4">
+            <!-- Tạo thủ công -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-header bg-transparent border-0 pt-4 pb-0">
+                    <h6 class="fw-bold"><i class="bi bi-plus-circle-fill text-primary me-2"></i>Tạo Thẻ Thủ Công</h6>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Create" method="post">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted small">Câu Hỏi / Thuật Ngữ</label>
+                            <textarea name="front" class="form-control bg-light" rows="2" placeholder="Nhập mặt trước của thẻ..." required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted small">Đáp Án / Định Nghĩa</label>
+                            <textarea name="back" class="form-control bg-light" rows="3" placeholder="Nhập mặt sau của thẻ..." required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold text-muted small">Tài Liệu Liên Quan (tuỳ chọn)</label>
+                            <select name="documentId" class="form-select bg-light">
+                                <option value="">-- Không thuộc tài liệu nào --</option>
+                                @foreach (var doc in documents)
+                                {
+                                    <option value="@doc.DocumentId">@doc.FileName.Substring(0, Math.Min(doc.FileName.Length, 30))</option>
+                                }
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 fw-bold rounded-pill">
+                            <i class="bi bi-plus-lg me-1"></i>Thêm Flashcard
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Tạo bằng AI -->
+            @if (documents.Any())
+            {
+                <div class="card border-0 shadow-sm rounded-4" style="border-left: 4px solid #667eea !important;">
+                    <div class="card-header bg-transparent border-0 pt-4 pb-0">
+                        <h6 class="fw-bold"><i class="bi bi-stars text-warning me-2"></i>Tạo Bằng AI</h6>
+                        <p class="text-muted small mb-0">AI tự phân tích tài liệu và tạo thẻ quan trọng</p>
+                    </div>
+                    <div class="card-body">
+                        <form asp-action="GenerateFromDocument" method="post">
+                            <div class="mb-3">
+                                <select name="documentId" class="form-select bg-light" required>
+                                    <option value="">-- Chọn tài liệu --</option>
+                                    @foreach (var doc in documents)
+                                    {
+                                        <option value="@doc.DocumentId">@doc.FileName.Substring(0, Math.Min(doc.FileName.Length, 30))</option>
+                                    }
+                                </select>
+                            </div>
+                            <button type="submit" class="btn w-100 fw-bold rounded-pill text-white" style="background: linear-gradient(135deg, #667eea, #764ba2);">
+                                <i class="bi bi-magic me-1"></i>Tạo 8 Thẻ Tự Động
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Danh sách thẻ -->
+        <div class="col-lg-8">
+            @if (!Model.Any())
+            {
+                <div class="card border-0 shadow-sm rounded-4 text-center p-5">
+                    <i class="bi bi-card-heading text-muted" style="font-size: 4rem; opacity: 0.3;"></i>
+                    <h5 class="fw-bold mt-3">Chưa có Flashcard nào</h5>
+                    <p class="text-muted">Tạo thẻ thủ công hoặc để AI tự tạo từ tài liệu của bạn!</p>
+                </div>
+            }
+            else
+            {
+                <div class="row g-3">
+                    @foreach (var card in Model)
+                    {
+                        var isDue = card.NextReviewDate <= DateTime.UtcNow;
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm rounded-4 h-100 @(isDue ? "border-start border-warning border-3" : "")">
+                                <div class="card-body p-4">
+                                    @if (isDue)
+                                    {
+                                        <span class="badge bg-warning text-dark mb-2"><i class="bi bi-clock-fill me-1"></i>Cần ôn hôm nay</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success mb-2"><i class="bi bi-check-lg me-1"></i>Ôn lại @card.NextReviewDate.ToLocalTime().ToString("dd/MM")</span>
+                                    }
+                                    <p class="fw-bold mb-2" style="font-size:0.95rem;">@card.Front</p>
+                                    <p class="text-muted small border-top pt-2 mb-0">@card.Back</p>
+                                </div>
+                                <div class="card-footer bg-transparent border-0 pb-3 px-4">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <small class="text-muted"><i class="bi bi-arrow-repeat me-1"></i>Đã ôn @card.ReviewCount lần</small>
+                                        <form asp-action="Delete" method="post" class="d-inline" id="delete-form-@card.FlashcardId">
+                                            <input type="hidden" name="flashcardId" value="@card.FlashcardId" />
+                                            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3"
+                                                    onclick="confirmDelete('Xóa Flashcard?', 'Bạn có chắc muốn xóa thẻ này?', () => document.getElementById('delete-form-@card.FlashcardId').submit())">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            var successMsg = '@TempData["SuccessMessage"]';
+            var errorMsg = '@TempData["ErrorMessage"]';
+            
+            if (successMsg) {
+                Toast.fire({
+                    icon: 'success',
+                    title: successMsg,
+                    ...getSwalConfig()
+                });
+            }
+            
+            if (errorMsg) {
+                Toast.fire({
+                    icon: 'error',
+                    title: errorMsg,
+                    ...getSwalConfig()
+                });
+            }
+        });
+    </script>
+}

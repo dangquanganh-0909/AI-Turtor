@@ -1,0 +1,426 @@
+@model AI_Turtor.Models.Quiz
+@{
+    ViewData["Title"] = "Làm Bài Kiểm Tra";
+    var questions = Model.Questions.ToList();
+}
+
+<div class="container mt-4" id="quizContainer">
+    <div class="row">
+        <!-- Quiz Main Area -->
+        <div class="col-lg-9">
+            <!-- Quiz Progress -->
+            <div class="card mb-4 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="card-title mb-0 text-primary">@Model.Title</h4>
+                        <span class="badge bg-primary fs-6" id="questionProgressText">Câu 1 / @questions.Count</span>
+                    </div>
+                    <div class="progress" style="height: 10px; border-radius: 8px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" id="progressBar" role="progressbar" style="width: @(100 / questions.Count)%; transition: width 0.3s ease;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question Forms -->
+            <form id="quizForm">
+                @for (int i = 0; i < questions.Count; i++)
+                {
+                    <div class="card mb-4 shadow-sm question-card" id="questionCard_@i" style="display: @(i == 0 ? "block" : "none"); animation: fadeIn 0.3s ease;">
+                        <div class="card-body p-4">
+                            <div class="mb-4">
+                                <span class="badge bg-primary-subtle text-primary fw-bold mb-2">Câu @(i + 1)</span>
+                                <h5 class="lead fw-semibold">@questions[i].Content</h5>
+                            </div>
+                            <div class="list-group gap-2" id="optionGroup_@i">
+                                @foreach (var (opt, label) in new[] { (questions[i].OptionA, "A"), (questions[i].OptionB, "B"), (questions[i].OptionC, "C"), (questions[i].OptionD, "D") })
+                                {
+                                    <label class="list-group-item list-group-item-action rounded-3 border option-label" id="opt_@(i)_@label">
+                                        <input class="form-check-input me-2" type="radio"
+                                               name="q_@questions[i].QuestionId"
+                                               value="@label"
+                                               onchange="markAnswered(@i)">
+                                        <span class="opt-letter fw-bold me-1">@label.</span>
+                                        <span>@opt</span>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </form>
+
+            <!-- Navigation Buttons -->
+            <div class="d-grid gap-2 d-sm-flex mb-4">
+                <button class="btn btn-outline-secondary" type="button" id="btnPrev" onclick="navigateQuestion(-1)" disabled>
+                    <i class="bi bi-chevron-left"></i> Câu Trước
+                </button>
+                <div class="ms-auto">
+                    <button class="btn btn-primary" type="button" id="btnNext" onclick="navigateQuestion(1)">
+                        Câu Tiếp Theo <i class="bi bi-chevron-right"></i>
+                    </button>
+                    <button class="btn btn-success d-none" type="button" id="btnSubmitMain" onclick="showSubmitModal()">
+                        <i class="bi bi-check-circle me-1"></i>Nộp Bài
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Info Sidebar -->
+        <div class="col-lg-3">
+            <div class="card mb-4 border-warning shadow-sm">
+                <div class="card-body text-center">
+                    <h6 class="card-title text-muted"><i class="bi bi-clock me-1"></i>Thời Gian</h6>
+                    <h2 class="card-text text-warning fw-bold" id="timerDisplay">15:00</h2>
+                </div>
+            </div>
+
+            <!-- Question Navigator -->
+            <div class="card sticky-top shadow-sm" style="top: 20px;">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0"><i class="bi bi-list-check me-1"></i>Danh sách câu hỏi</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2">
+                        @for (int i = 0; i < questions.Count; i++)
+                        {
+                            <button class="btn btn-sm btn-outline-secondary nav-dot" id="navDot_@i" onclick="goToQuestion(@i)">@(i + 1)</button>
+                        }
+                    </div>
+                </div>
+                <div class="card-footer bg-light text-center">
+                    <button class="btn btn-success w-100" onclick="showSubmitModal()">
+                        <i class="bi bi-send me-1"></i>Nộp Bài
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Submit Confirmation Modal -->
+<div class="modal fade" id="submitModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-send me-2"></i>Xác Nhận Nộp Bài</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <div id="modalWarning" class="alert alert-warning d-none mb-3" role="alert">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    Bạn còn <strong><span id="unansweredCount">0</span></strong> câu chưa làm!
+                </div>
+                <p class="fs-5">Bạn có chắc chắn muốn nộp bài?</p>
+                <p class="text-muted small">Sau khi nộp bài, hệ thống sẽ chấm điểm và chỉ ra các câu sai.</p>
+            </div>
+            <div class="modal-footer justify-content-center gap-3">
+                <button type="button" class="btn btn-outline-secondary px-4" data-bs-dismiss="modal">
+                    <i class="bi bi-pencil me-1"></i>Tiếp tục làm
+                </button>
+                <button type="button" class="btn btn-primary px-4" id="confirmSubmitBtn" onclick="submitQuiz()">
+                    <i class="bi bi-send me-1"></i>Nộp Bài
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== RESULT OVERLAY ===== -->
+<div id="resultOverlay" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.7); overflow-y:auto;">
+    <div class="d-flex align-items-start justify-content-center py-5 px-3">
+        <div class="result-card" style="max-width:800px; width:100%; background:var(--bs-body-bg); border-radius:24px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,0.4); border: 1px solid var(--bs-border-color);">
+
+            <!-- Score Header -->
+            <div id="scoreHeader" class="text-center py-5 px-4" style="background:linear-gradient(135deg,#667eea,#764ba2); color:#fff;">
+                <div class="score-circle mx-auto mb-4" id="scoreCircle"
+                     style="width:140px;height:140px;border-radius:50%;border:6px solid rgba(255,255,255,0.5);display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(255,255,255,0.15);">
+                    <div class="display-4 fw-bold" id="scoreDisplay">0</div>
+                    <div class="small opacity-75">/ 100</div>
+                </div>
+                <h2 class="fw-bold mb-2" id="resultTitle">Kết Quả Bài Thi</h2>
+                <p class="opacity-90 mb-0 fs-5" id="resultSubtitle"></p>
+                <div class="mt-3 d-flex justify-content-center gap-4">
+                    <div><div class="fs-4 fw-bold" id="correctCount">0</div><div class="small opacity-75">Câu đúng</div></div>
+                    <div style="border-left:1px solid rgba(255,255,255,0.4)"></div>
+                    <div><div class="fs-4 fw-bold" id="wrongCount">0</div><div class="small opacity-75">Câu sai</div></div>
+                    <div style="border-left:1px solid rgba(255,255,255,0.4)"></div>
+                    <div><div class="fs-4 fw-bold" id="totalCount">0</div><div class="small opacity-75">Tổng câu</div></div>
+                </div>
+            </div>
+
+            <!-- Review Section -->
+            <div class="p-4">
+                <h5 class="fw-bold mb-4 d-flex align-items-center gap-2">
+                    <i class="bi bi-clipboard2-check text-primary"></i> Xem lại bài làm
+                    <span class="badge bg-danger ms-auto" id="wrongBadge"></span>
+                </h5>
+
+                <div id="reviewList"></div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex gap-3 justify-content-center mt-4 flex-wrap">
+                    <a href="/Quiz" class="btn btn-outline-secondary px-4">
+                        <i class="bi bi-list-ul me-1"></i>Danh sách bài thi
+                    </a>
+                    <a href="/Progress" class="btn btn-outline-primary px-4">
+                        <i class="bi bi-bar-chart me-1"></i>Xem tiến độ
+                    </a>
+                    <button class="btn btn-success px-4" onclick="location.reload()">
+                        <i class="bi bi-arrow-clockwise me-1"></i>Làm lại
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @@keyframes fadeIn { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+    @@keyframes countUp { from { opacity:0; transform:scale(0.5); } to { opacity:1; transform:scale(1); } }
+    @@keyframes slideDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:translateY(0); } }
+
+    .option-label { cursor:pointer; transition:all 0.2s; padding:0.85rem 1rem; }
+    .option-label:hover { background:#f0f4ff; border-color:#667eea !important; }
+    .option-label:has(input:checked) { background:#ede9ff; border-color:#764ba2 !important; }
+    .opt-letter { color:#667eea; }
+
+    .nav-dot { font-weight:600; transition:all 0.2s; width:42px !important; height:42px !important; display:flex; align-items:center; justify-content:center; white-space:nowrap; }
+    .nav-dot.answered { background:#198754; color:#fff; border-color:#198754; }
+    .nav-dot.current { background:#0d6efd; color:#fff; border-color:#0d6efd; }
+
+    .review-item { border-radius:12px; margin-bottom:1rem; overflow:hidden; animation: fadeIn 0.4s ease; }
+    .review-item.correct { border:2px solid #198754; }
+    .review-item.wrong { border:2px solid #dc3545; }
+
+    .opt-row { padding:0.5rem 0.75rem; border-radius:6px; margin-bottom:4px; font-size:0.92rem; }
+    .opt-row.correct-ans { background:rgba(20, 184, 166, 0.2); color:#10b981; font-weight:600; }
+    .opt-row.user-wrong { background:rgba(239, 68, 68, 0.2); color:#ef4444; text-decoration:line-through; }
+    .opt-row.neutral { background:var(--bs-tertiary-bg); }
+
+    #scoreCircle { animation: countUp 0.6s ease 0.3s both; }
+    #scoreHeader { animation: slideDown 0.5s ease; }
+</style>
+
+<script>
+    const totalQuestions = @questions.Count;
+    const quizId = @Model.QuizId;
+    // Dữ liệu câu hỏi để hiển thị khi xem lại, đảm bảo escape đúng
+    const questionData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(questions.Select(q => new {
+        id = q.QuestionId,
+        content = q.Content,
+        optionA = q.OptionA,
+        optionB = q.OptionB,
+        optionC = q.OptionC,
+        optionD = q.OptionD,
+        correctAnswer = q.CorrectAnswer
+    })));
+
+    let currentQ = 0;
+
+    // Timer Logic — tự động tính dựa trên số câu (2 phút/câu)
+    let timeLeft = totalQuestions * 120;
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerInterval = setInterval(() => {
+        timeLeft--;
+        const m = Math.floor(timeLeft / 60);
+        const s = timeLeft % 60;
+        timerDisplay.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+        timerDisplay.style.color = timeLeft < 60 ? '#dc3545' : '';
+        if (timeLeft <= 0) { clearInterval(timerInterval); submitQuiz(); }
+    }, 1000);
+
+    function updateUI() {
+        document.querySelectorAll('.question-card').forEach((el, i) => el.style.display = i === currentQ ? 'block' : 'none');
+        document.getElementById('btnPrev').disabled = currentQ === 0;
+        const isLast = currentQ === totalQuestions - 1;
+        document.getElementById('btnNext').classList.toggle('d-none', isLast);
+        document.getElementById('btnSubmitMain').classList.toggle('d-none', !isLast);
+        document.querySelectorAll('.nav-dot').forEach((el, i) => {
+            el.classList.toggle('current', i === currentQ);
+        });
+        const pct = ((currentQ + 1) / totalQuestions) * 100;
+        document.getElementById('progressBar').style.width = pct + '%';
+        document.getElementById('questionProgressText').textContent = `Câu ${currentQ + 1} / ${totalQuestions}`;
+    }
+
+    function navigateQuestion(step) {
+        currentQ = Math.min(Math.max(currentQ + step, 0), totalQuestions - 1);
+        updateUI();
+    }
+
+    function goToQuestion(index) { currentQ = index; updateUI(); }
+
+    function markAnswered(index) {
+        document.getElementById('navDot_' + index).classList.add('answered');
+    }
+
+    function showSubmitModal() {
+        const formData = new FormData(document.getElementById('quizForm'));
+        let answered = [...formData.entries()].length;
+        const warn = document.getElementById('modalWarning');
+        if (answered < totalQuestions) {
+            warn.classList.remove('d-none');
+            document.getElementById('unansweredCount').textContent = totalQuestions - answered;
+        } else {
+            warn.classList.add('d-none');
+        }
+        new bootstrap.Modal(document.getElementById('submitModal')).show();
+    }
+
+    // Thu thập câu trả lời của người dùng
+    function collectAnswers() {
+        const userAnswers = {};
+        const els = document.getElementById('quizForm').elements;
+        for (let el of els) {
+            if (el.type === 'radio' && el.checked) {
+                userAnswers[el.name.replace('q_', '')] = el.value;
+            }
+        }
+        return userAnswers;
+    }
+
+    async function submitQuiz() {
+        const btn = document.getElementById('confirmSubmitBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang nộp...';
+        clearInterval(timerInterval);
+
+        const userAnswers = collectAnswers();
+        const formData = new URLSearchParams();
+        formData.append('quizId', quizId);
+        for (const [qId, val] of Object.entries(userAnswers)) {
+            formData.append(`answers[${qId}]`, val);
+        }
+
+        try {
+            const response = await fetch('/Quiz/SubmitQuiz', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: formData
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                // Đóng modal
+                const modalEl = document.getElementById('submitModal');
+                const modal = bootstrap.Modal.getInstance(modalEl);
+                if (modal) modal.hide();
+
+                // Hiển thị kết quả đẹp
+                showResults(data, userAnswers);
+                
+                // Hiển thị thông báo thành công ngắn gọn
+                Toast.fire({ icon: 'success', title: 'Đã lưu kết quả bài thi', ...getSwalConfig() });
+            } else {
+                Swal.fire({ icon: 'error', title: 'Lỗi', text: data.message, ...getSwalConfig() });
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-send me-1"></i>Nộp Bài';
+            }
+        } catch (err) {
+            Swal.fire({ icon: 'error', title: 'Lỗi kết nối', text: err.message, ...getSwalConfig() });
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-send me-1"></i>Nộp Bài';
+        }
+    }
+
+    function showResults(data, userAnswers) {
+        const score = data.score;
+        const correct = data.correct;
+        const total = data.total;
+        const wrong = total - correct;
+
+        // Điền thông tin điểm
+        document.getElementById('scoreDisplay').textContent = score;
+        document.getElementById('correctCount').textContent = correct;
+        document.getElementById('wrongCount').textContent = wrong;
+        document.getElementById('totalCount').textContent = total;
+
+        // Màu sắc + nhận xét theo điểm
+        const header = document.getElementById('scoreHeader');
+        let gradient, title, subtitle;
+        if (score >= 80) {
+            gradient = 'linear-gradient(135deg,#11998e,#38ef7d)';
+            title = '🎉 Xuất Sắc!';
+            subtitle = `Bạn đạt ${score}/100 — Thành tích rất tốt!`;
+        } else if (score >= 60) {
+            gradient = 'linear-gradient(135deg,#f7971e,#ffd200)';
+            title = '👍 Khá Tốt!';
+            subtitle = `Bạn đạt ${score}/100 — Cố gắng thêm nhé!`;
+        } else {
+            gradient = 'linear-gradient(135deg,#f093fb,#f5576c)';
+            title = '📚 Cần Ôn Thêm!';
+            subtitle = `Bạn đạt ${score}/100 — Hãy xem lại phần sai bên dưới`;
+        }
+        header.style.background = gradient;
+        document.getElementById('resultTitle').textContent = title;
+        document.getElementById('resultSubtitle').textContent = subtitle;
+
+        if (wrong > 0) {
+            document.getElementById('wrongBadge').textContent = `${wrong} câu sai`;
+        }
+
+        // Render review list
+        const reviewList = document.getElementById('reviewList');
+        reviewList.innerHTML = '';
+        questionData.forEach((q, idx) => {
+            const qIdStr = String(q.id);
+            const userAns = userAnswers[qIdStr] || null;
+            const isCorrect = userAns === q.correctAnswer;
+            const options = {A: q.optionA, B: q.optionB, C: q.optionC, D: q.optionD};
+
+            const div = document.createElement('div');
+            div.className = `review-item ${isCorrect ? 'correct' : 'wrong'}`;
+
+            // Header
+            const headerDiv = document.createElement('div');
+            headerDiv.className = `p-3 d-flex align-items-start gap-2 ${isCorrect ? 'bg-success-subtle' : 'bg-danger-subtle'}`;
+            headerDiv.innerHTML = `
+                <span class="badge ${isCorrect ? 'bg-success' : 'bg-danger'} flex-shrink-0 mt-1">${idx + 1}</span>
+                <div class="flex-grow-1">
+                    <span class="fw-semibold">${escapeHtml(q.content)}</span>
+                </div>
+                <i class="bi ${isCorrect ? 'bi-check-circle-fill text-success' : 'bi-x-circle-fill text-danger'} fs-5 flex-shrink-0"></i>
+            `;
+            div.appendChild(headerDiv);
+
+            // Options
+            if (!isCorrect) {
+                const optsDiv = document.createElement('div');
+                optsDiv.className = 'p-3 bg-body';
+                Object.entries(options).forEach(([letter, text]) => {
+                    const row = document.createElement('div');
+                    let cls = 'neutral';
+                    let icon = '';
+                    if (letter === q.correctAnswer) { cls = 'correct-ans'; icon = '<i class="bi bi-check-circle-fill me-1"></i>'; }
+                    else if (letter === userAns) { cls = 'user-wrong'; icon = '<i class="bi bi-x-circle-fill me-1"></i>'; }
+                    row.className = `opt-row ${cls}`;
+                    row.innerHTML = `${icon}<strong>${letter}.</strong> ${escapeHtml(text)}`;
+                    optsDiv.appendChild(row);
+                });
+
+                if (!userAns) {
+                    const skipped = document.createElement('div');
+                    skipped.className = 'opt-row';
+                    skipped.innerHTML = '<i class="bi bi-dash-circle text-warning me-1"></i><em>Bạn đã bỏ qua câu này</em>';
+                    optsDiv.appendChild(skipped);
+                }
+                div.appendChild(optsDiv);
+            }
+
+            reviewList.appendChild(div);
+        });
+
+        // Hiển thị overlay
+        document.getElementById('resultOverlay').style.display = 'block';
+        document.getElementById('resultOverlay').scrollTop = 0;
+    }
+
+    function escapeHtml(str) {
+        const p = document.createElement('p');
+        p.textContent = str;
+        return p.innerHTML;
+    }
+
+    // Init UI
+    updateUI();
+</script>

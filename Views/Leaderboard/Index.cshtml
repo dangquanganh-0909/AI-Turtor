@@ -1,0 +1,218 @@
+@model IEnumerable<AI_Turtor.Controllers.LeaderboardViewModel>
+@{
+    ViewData["Title"] = "Bảng Xếp Hạng";
+    var topScores = Model.OrderByDescending(u => u.AverageScore).ThenByDescending(u => u.QuizzesCompleted).Take(20).ToList();
+    var topTime = Model.OrderByDescending(u => u.TotalLearningTimeMinutes).Take(20).ToList();
+    var topStreak = Model.OrderByDescending(u => u.CurrentStreakDays).Take(20).ToList();
+}
+
+<style>
+    .leaderboard-icon {
+        width: 50px;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        font-size: 1.5rem;
+    }
+    
+    .rank-1 { background-color: #ffd700; color: #fff; box-shadow: 0 0 15px rgba(255, 215, 0, 0.5); }
+    .rank-2 { background-color: #c0c0c0; color: #fff; box-shadow: 0 0 15px rgba(192, 192, 192, 0.5); }
+    .rank-3 { background-color: #cd7f32; color: #fff; box-shadow: 0 0 15px rgba(205, 127, 50, 0.5); }
+    .rank-other { background-color: #f8f9fa; color: #6c757d; font-weight: bold; }
+
+    .leaderboard-row {
+        transition: all 0.3s ease;
+        border-left: 4px solid transparent;
+    }
+    .leaderboard-row:hover {
+        transform: translateX(5px);
+        background-color: #f8f9fa;
+        border-left: 4px solid #0d6efd;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    }
+
+    .nav-pills .nav-link.active {
+        background: linear-gradient(135deg, #0d6efd, #00d2ff);
+        box-shadow: 0 4px 10px rgba(13, 110, 253, 0.3);
+        border-radius: 30px;
+    }
+    .nav-pills .nav-link {
+        border-radius: 30px;
+        padding: 10px 20px;
+        font-weight: 500;
+        color: #495057;
+        transition: all 0.2s;
+    }
+</style>
+
+<div class="container mt-5 mb-5 pb-5">
+    <div class="text-center mb-5">
+        <h1 class="display-4 fw-bold text-primary mb-3">
+            <i class="bi bi-trophy-fill text-warning me-3" style="animation: bounce 2s infinite;"></i>Bảng Xếp Hạng
+        </h1>
+        <p class="lead text-muted">Vinh danh những học viên xuất sắc nhất của AI Tutor</p>
+    </div>
+
+    <!-- Tabs -->
+    <ul class="nav nav-pills justify-content-center mb-5 shadow-sm p-3 rounded-pill bg-white" id="leaderboardTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="score-tab" data-bs-toggle="tab" data-bs-target="#score" type="button" role="tab" aria-controls="score" aria-selected="true">
+                <i class="bi bi-star-fill text-warning me-2"></i>Cao Thủ Điểm Số
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="time-tab" data-bs-toggle="tab" data-bs-target="#time" type="button" role="tab" aria-controls="time" aria-selected="false">
+                <i class="bi bi-clock-history text-info me-2"></i>Học Giả Cần Cù
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="streak-tab" data-bs-toggle="tab" data-bs-target="#streak" type="button" role="tab" aria-controls="streak" aria-selected="false">
+                <i class="bi bi-fire text-danger me-2"></i>Chuỗi Ngày Học
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Contents -->
+    <div class="tab-content" id="leaderboardTabContent">
+        
+        <!-- Tab 1: Căng Điểm -->
+        <div class="tab-pane fade show active" id="score" role="tabpanel" aria-labelledby="score-tab">
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="card-header bg-primary text-white p-4">
+                    <h4 class="mb-0"><i class="bi bi-award me-2"></i>Top Điểm Số Trung Bình</h4>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table mb-0 align-middle">
+                            <tbody>
+                                @{ int rank1 = 1; }
+                                @foreach (var item in topScores)
+                                {
+                                    <tr class="leaderboard-row py-3">
+                                        <td class="text-center px-4" style="width: 80px;">
+                                            @if (rank1 == 1) { <div class="leaderboard-icon rank-1"><i class="bi bi-trophy-fill"></i></div> }
+                                            else if (rank1 == 2) { <div class="leaderboard-icon rank-2"><i class="bi bi-award-fill"></i></div> }
+                                            else if (rank1 == 3) { <div class="leaderboard-icon rank-3"><i class="bi bi-award-fill"></i></div> }
+                                            else { <div class="leaderboard-icon rank-other">#@rank1</div> }
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <img src="@(string.IsNullOrEmpty(item.AvatarUrl) ? "https://ui-avatars.com/api/?name=" + item.Username + "&background=random&color=fff" : item.AvatarUrl)" 
+                                                     class="rounded-circle me-3 shadow-sm border" 
+                                                     style="width: 45px; height: 45px; object-fit: cover;" alt="Avatar">
+                                                <div>
+                                                    <h5 class="mb-0 fw-bold">@item.Username</h5>
+                                                    <span class="badge bg-light text-dark small"><i class="bi bi-journal-check me-1"></i>@item.QuizzesCompleted bài test</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-end pe-5">
+                                            <div class="fs-4 fw-bold text-success">@item.AverageScore <small class="text-muted fs-6">pts</small></div>
+                                        </td>
+                                    </tr>
+                                    rank1++;
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Chăm Chỉ -->
+        <div class="tab-pane fade" id="time" role="tabpanel" aria-labelledby="time-tab">
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="card-header bg-info text-white p-4">
+                    <h4 class="mb-0"><i class="bi bi-book-half me-2"></i>Top Thời Gian Học Tập</h4>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table mb-0 align-middle">
+                            <tbody>
+                                @{ int rank2 = 1; }
+                                @foreach (var item in topTime)
+                                {
+                                    <tr class="leaderboard-row py-3">
+                                        <td class="text-center px-4" style="width: 80px;">
+                                            @if (rank2 == 1) { <div class="leaderboard-icon rank-1"><i class="bi bi-trophy-fill"></i></div> }
+                                            else if (rank2 == 2) { <div class="leaderboard-icon rank-2"><i class="bi bi-award-fill"></i></div> }
+                                            else if (rank2 == 3) { <div class="leaderboard-icon rank-3"><i class="bi bi-award-fill"></i></div> }
+                                            else { <div class="leaderboard-icon rank-other">#@rank2</div> }
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <img src="@(string.IsNullOrEmpty(item.AvatarUrl) ? "https://ui-avatars.com/api/?name=" + item.Username + "&background=random&color=fff" : item.AvatarUrl)" 
+                                                     class="rounded-circle me-3 shadow-sm border" 
+                                                     style="width: 45px; height: 45px; object-fit: cover;" alt="Avatar">
+                                                <div>
+                                                    <h5 class="mb-0 fw-bold">@item.Username</h5>
+                                                    <small class="text-muted"><i class="bi bi-cpu me-1"></i>Nỗ lực học tập tuyệt vời!</small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-end pe-5">
+                                            <div class="fs-4 fw-bold text-info">
+                                                @(item.TotalLearningTimeMinutes / 60)h @(item.TotalLearningTimeMinutes % 60)m
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    rank2++;
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Chuỗi Ngày -->
+        <div class="tab-pane fade" id="streak" role="tabpanel" aria-labelledby="streak-tab">
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="card-header bg-danger text-white p-4">
+                    <h4 class="mb-0"><i class="bi bi-fire me-2"></i>Chuỗi Ngày Kỷ Luật (Streaks)</h4>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table mb-0 align-middle">
+                            <tbody>
+                                @{ int rank3 = 1; }
+                                @foreach (var item in topStreak)
+                                {
+                                    <tr class="leaderboard-row py-3">
+                                        <td class="text-center px-4" style="width: 80px;">
+                                            @if (rank3 == 1) { <div class="leaderboard-icon rank-1"><i class="bi bi-trophy-fill"></i></div> }
+                                            else if (rank3 == 2) { <div class="leaderboard-icon rank-2"><i class="bi bi-award-fill"></i></div> }
+                                            else if (rank3 == 3) { <div class="leaderboard-icon rank-3"><i class="bi bi-award-fill"></i></div> }
+                                            else { <div class="leaderboard-icon rank-other">#@rank3</div> }
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <img src="@(string.IsNullOrEmpty(item.AvatarUrl) ? "https://ui-avatars.com/api/?name=" + item.Username + "&background=random&color=fff" : item.AvatarUrl)" 
+                                                     class="rounded-circle me-3 shadow-sm border" 
+                                                     style="width: 45px; height: 45px; object-fit: cover;" alt="Avatar">
+                                                <div class="flex-grow-1">
+                                                    <h5 class="mb-0 fw-bold">@item.Username</h5>
+                                                    <div class="progress mt-1" style="height: 6px; width: 80%;">
+                                                        <div class="progress-bar bg-danger progress-bar-striped progress-bar-animated" role="progressbar" style="width: @(Math.Min(item.CurrentStreakDays * 10, 100))%"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-end pe-5">
+                                            <div class="fs-4 fw-bold text-danger">
+                                                <i class="bi bi-fire"></i> @item.CurrentStreakDays <small class="text-muted fs-6">ngày</small>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    rank3++;
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

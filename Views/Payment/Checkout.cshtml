@@ -1,0 +1,144 @@
+@model AI_Turtor.Models.Transaction
+@{
+    ViewData["Title"] = "Thanh Toán Giao Dịch";
+}
+
+<div class="container py-5 mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="card-header bg-primary text-white text-center py-4 border-0">
+                    <h4 class="fw-bold mb-0">Quét Mã Thanh Toán</h4>
+                    <p class="mb-0 opacity-75 small">Dùng ứng dụng ngân hàng để quét mã QR</p>
+                </div>
+                <div class="card-body p-4 text-center">
+                    <div class="mb-3">
+                        <span class="badge bg-light text-primary border px-3 py-2 rounded-pill fw-bold">
+                            Mã Giao Dịch: <span id="txnCode">@Model.TransactionCode</span>
+                        </span>
+                    </div>
+
+                    <div class="qr-container bg-white p-3 rounded-4 shadow-sm border mb-4">
+                        <!-- Mock QR Code using a generator API -->
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=VietQR_AI_TUTOR_@Model.TransactionCode" 
+                             class="img-fluid rounded" alt="QR Code">
+                    </div>
+
+                    <div class="alert alert-info border-0 rounded-4 p-3 mb-4">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-info-circle-fill fs-3 me-3 text-primary"></i>
+                            <div class="text-start">
+                                <h6 class="fw-bold mb-1">Số tiền cần thanh toán:</h6>
+                                <p class="fs-4 fw-bold text-dark mb-0">@Model.Amount.ToString("N0")đ</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="instructions text-start mb-4 bg-light p-3 rounded-4">
+                        <p class="small text-muted mb-2 fw-bold text-uppercase">Nội dung chuyển khoản (Bắt buộc):</p>
+                        <div class="d-flex justify-content-between align-items-center bg-white p-2 rounded border">
+                            <span class="fw-bold text-primary font-monospace">@Model.TransactionCode</span>
+                            <button class="btn btn-sm btn-light" onclick="copyToClipboard('@Model.TransactionCode')">
+                                <i class="bi bi-clipboard"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-success btn-lg rounded-pill fw-bold py-3 shadow-sm" onclick="confirmPayment(@Model.TransactionId)">
+                            <i class="bi bi-check-circle-fill me-2"></i>Tôi Đã Chuyển Tiền Thành Công
+                        </button>
+                        <a href="/Payment" class="btn btn-link text-muted text-decoration-none">Hủy giao dịch này</a>
+                    </div>
+
+                    <div class="mt-4 text-muted small">
+                        <p><i class="bi bi-clock-history me-1"></i>Vui lòng hoàn thành trong 10:00</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mt-4 mt-md-0">
+            <div class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-4">Hướng Dẫn Thanh Toán</h5>
+                    <div class="mb-4">
+                        <div class="d-flex mb-3">
+                            <div class="bg-primary bg-opacity-10 text-primary rounded-circle w-10 h-10 d-flex align-items-center justify-content-center fw-bold me-3" style="width: 32px; height: 32px;">1</div>
+                            <p class="mb-0">Mở ứng dụng Ngân hàng hoặc Ví điện tử (MoMo, ZaloPay...)</p>
+                        </div>
+                        <div class="d-flex mb-3">
+                            <div class="bg-primary bg-opacity-10 text-primary rounded-circle w-10 h-10 d-flex align-items-center justify-content-center fw-bold me-3" style="width: 32px; height: 32px;">2</div>
+                            <p class="mb-0">Chọn tính năng **Quét mã QR** và quét hình bên trái.</p>
+                        </div>
+                        <div class="d-flex mb-3">
+                            <div class="bg-primary bg-opacity-10 text-primary rounded-circle w-10 h-10 d-flex align-items-center justify-content-center fw-bold me-3" style="width: 32px; height: 32px;">3</div>
+                            <p class="mb-0">Kiểm tra số tiền và **Nội dung chuyển khoản** trùng khớp.</p>
+                        </div>
+                        <div class="d-flex">
+                            <div class="bg-primary bg-opacity-10 text-primary rounded-circle w-10 h-10 d-flex align-items-center justify-content-center fw-bold me-3" style="width: 32px; height: 32px;">4</div>
+                            <p class="mb-0">Sau khi chuyển thành công, nhấn vào nút xác nhận "Tôi đã chuyển tiền".</p>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-warning bg-opacity-10 rounded-4 border border-warning border-opacity-25 mt-5">
+                        <p class="small mb-0 text-dark">
+                            <i class="bi bi-shield-check-fill me-2 text-warning"></i>
+                            Giao dịch của bạn được bảo mật tuyệt đối. Nếu có bất kỳ vấn đề gì, vui lòng liên hệ Admin.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text);
+            Toast.fire({ icon: 'success', title: 'Đã sao chép mã!' });
+        }
+
+        async function confirmPayment(id) {
+            Swal.fire({
+                title: 'Xác nhận hệ thống',
+                text: 'Hệ thống đang kiểm tra giao dịch của bạn. Vui lòng chờ trong giây lát...',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                },
+                ...getSwalConfig()
+            });
+
+            try {
+                const response = await fetch('/Payment/ConfirmPayment', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ id })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Kích hoạt thành công!',
+                        text: 'Chào mừng bạn đến với cộng đồng AI Tutor Premium!',
+                        ...getSwalConfig()
+                    }).then(() => {
+                        window.location.href = '/';
+                    });
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Chưa nhận được thanh toán',
+                        text: 'Hệ thống chưa ghi nhận được khoản chuyển của bạn. Vui lòng thử lại sau vài phút.',
+                        ...getSwalConfig()
+                    });
+                }
+            } catch (error) {
+                Swal.fire({ icon: 'error', title: 'Lỗi kết nối', text: error.message, ...getSwalConfig() });
+            }
+        }
+    </script>
+}

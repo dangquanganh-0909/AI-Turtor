@@ -1,0 +1,213 @@
+@{
+    ViewData["Title"] = "Trang Chủ";
+}
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert" style="margin: 1rem 0;">
+        <div class="container">
+            <div>@TempData["SuccessMessage"]</div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    </div>
+}
+
+<!-- Hero Section -->
+<div class="hero-section container-fluid">
+    <div class="row align-items-center justify-content-center py-5">
+        <div class="col-md-8 text-center">
+            <h1 class="display-3 fw-bold mb-4">
+                <i class="bi bi-robot"></i> Học Tập Cùng AI Tutor
+            </h1>
+            <p class="lead mb-4">
+                Bạn học được tập đường trí tuệ nhân tạo. Nhận hướng dẫn cá nhân hóa, bài kiểm tra tương tác và quản lý tài liệu thông minh tại một nơi.
+            </p>
+            <div class="d-flex gap-3 justify-content-center flex-wrap">
+                <a class="btn btn-light btn-lg px-4" asp-area="" asp-controller="Auth" asp-action="Register">
+                    <i class="bi bi-play-circle"></i> Bắt Đầu Ngay
+                </a>
+                <a class="btn btn-outline-light btn-lg px-4" asp-area="" asp-controller="Home" asp-action="Index" style="border-width: 2px;">
+                    <i class="bi bi-info-circle"></i> Tìm Hiểu Thêm
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Features Section -->
+<div class="container my-5">
+    <div class="row mb-5">
+        <div class="col text-center">
+            <h2 class="display-5 fw-bold mb-3">Các Tính Năng Học Tập Mạnh Mẽ</h2>
+            <p class="lead text-muted">Mọi thứ bạn cần để thành công trong hành trình học tập</p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Feature 1: AI Chat -->
+        <div class="col-md-6 col-lg-3">
+            <div class="feature-box h-100 d-flex flex-column">
+                <div class="feature-icon">
+                    <i class="bi bi-chat-dots"></i>
+                </div>
+                <h5 class="fw-bold">Trợ Lý Gia Sư AI</h5>
+                <p class="text-muted">
+                    Hỏi bất cứ điều gì và nhận lời giải thích tức thời từ gia sư AI của bạn. Có sẵn 24/7 cho tất cả các câu hỏi học tập.
+                </p>
+                <a href="#" class="btn btn-sm btn-outline-primary mt-auto">Tìm Hiểu Thêm</a>
+            </div>
+        </div>
+
+        <!-- Feature 2: Smart Quizzes -->
+        <div class="col-md-6 col-lg-3">
+            <div class="feature-box h-100 d-flex flex-column">
+                <div class="feature-icon">
+                    <i class="bi bi-question-circle"></i>
+                </div>
+                <h5 class="fw-bold">Bài Kiểm Tra Tương Tác</h5>
+                <p class="text-muted">
+                    Kiểm tra kiến thức của bạn bằng các bài kiểm tra do AI tạo. Nhận phản hồi chi tiết và theo dõi tiến trình của bạn theo thời gian.
+                </p>
+                <a href="#" class="btn btn-sm btn-outline-primary mt-auto">Tìm Hiểu Thêm</a>
+            </div>
+        </div>
+
+        <!-- Feature 3: Document Management -->
+        <div class="col-md-6 col-lg-3">
+            <div class="feature-box h-100 d-flex flex-column">
+                <div class="feature-icon">
+                    <i class="bi bi-file-earmark"></i>
+                </div>
+                <h5 class="fw-bold">Tài Liệu Thông Minh</h5>
+                <p class="text-muted">
+                    Tải lên và sắp xếp tài liệu học tập của bạn. Hỏi AI các câu hỏi về tài liệu của bạn ngay lập tức.
+                </p>
+                <a href="#" class="btn btn-sm btn-outline-primary mt-auto">Tìm Hiểu Thêm</a>
+            </div>
+        </div>
+
+        <!-- Feature 4: Progress Tracking -->
+        <div class="col-md-6 col-lg-3">
+            <div class="feature-box h-100 d-flex flex-column">
+                <div class="feature-icon">
+                    <i class="bi bi-graph-up"></i>
+                </div>
+                <h5 class="fw-bold">Phân Tích Tiến Trình</h5>
+                <p class="text-muted">
+                    Theo dõi hành trình học tập của bạn bằng phân tích chi tiết. Xem những cải thiện của bạn và xác định các lĩnh vực cần tập trung.
+                </p>
+                <a href="#" class="btn btn-sm btn-outline-primary mt-auto">Tìm Hiểu Thêm</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- How It Works Section -->
+<div class="container my-5">
+    <div class="row mb-5">
+        <div class="col text-center">
+            <h2 class="display-5 fw-bold mb-3">Cách Thức Hoạt Động</h2>
+        </div>
+    </div>
+
+    <div class="row g-4 align-items-center">
+        <div class="col-md-6">
+            <div class="row g-3">
+                <div class="col-12">
+                    <div class="d-flex align-items-start">
+                        <div class="badge bg-primary rounded-pill p-3 me-3">
+                            <span class="fw-bold text-white">1</span>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold">Tạo Tài Khoản Của Bạn</h5>
+                            <p class="text-muted mb-0">Đăng ký trong vài giây và truy cập tất cả các tính năng</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="d-flex align-items-start">
+                        <div class="badge bg-primary rounded-pill p-3 me-3">
+                            <span class="fw-bold text-white">2</span>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold">Chọn Đường Học Tập Của Bạn</h5>
+                            <p class="text-muted mb-0">Chọn từ các môn học và mức độ khó khác nhau</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="d-flex align-items-start">
+                        <div class="badge bg-primary rounded-pill p-3 me-3">
+                            <span class="fw-bold text-white">3</span>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold">Học Tập và Thực Hành</h5>
+                            <p class="text-muted mb-0">Sử dụng trò chuyện AI, làm bài kiểm tra và quản lý tài liệu</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="d-flex align-items-start">
+                        <div class="badge bg-primary rounded-pill p-3 me-3">
+                            <span class="fw-bold text-white">4</span>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold">Theo Dõi Tiến Trình Của Bạn</h5>
+                            <p class="text-muted mb-0">Giám sát những cải thiện của bạn bằng phân tích chi tiết</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="bg-light p-5 rounded text-center">
+                <i class="bi bi-laptop" style="font-size: 5rem; color: var(--primary-color); opacity: 0.3;"></i>
+                    <p class="text-muted mt-3">Thiết kế đáp ứng hoạt động trên tất cả các thiết bị</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Section -->
+<div class="py-5 stats-section">
+    <div class="container">
+        <div class="row text-center">
+            <div class="col-md-3 mb-4 mb-md-0">
+                <h3 class="text-primary fw-bold" style="font-size: 2.5rem;">10K+</h3>
+                <p class="text-muted mb-0">Người Học Tích Cực</p>
+            </div>
+            <div class="col-md-3 mb-4 mb-md-0">
+                <h3 class="text-primary fw-bold" style="font-size: 2.5rem;">500+</h3>
+                <p class="text-muted mb-0">Bài Kiểm Tra Có Sẵn</p>
+            </div>
+            <div class="col-md-3 mb-4 mb-md-0">
+                <h3 class="text-primary fw-bold" style="font-size: 2.5rem;">50+</h3>
+                <p class="text-muted mb-0">Lĩnh Vực Môn Học</p>
+            </div>
+            <div class="col-md-3">
+                <h3 class="text-primary fw-bold" style="font-size: 2.5rem;">24/7</h3>
+                <p class="text-muted mb-0">Hỗ Trợ AI</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CTA Section -->
+<div class="container my-5">
+    <div class="card bg-primary text-white border-0">
+        <div class="card-body p-5 text-center">
+            <h3 class="card-title fw-bold mb-3">Sẵn Sàng Thay Đổi Cách Học Của Bạn?</h3>
+            <p class="card-text mb-4 lead">
+                Tham gia hàng ngàn học sinh đang cải thiện điểm số của họ với AI Tutor
+            </p>
+            <div class="d-flex gap-3 justify-content-center flex-wrap">
+                <a class="btn btn-light btn-lg px-4" asp-area="" asp-controller="Auth" asp-action="Register">
+                    <i class="bi bi-person-plus"></i> Đăng Ký Miễn Phí
+                </a>
+                <a class="btn btn-outline-light btn-lg px-4" style="border-width: 2px;" asp-area="" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-question-circle"></i> Cần Giúp Đỡ?
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

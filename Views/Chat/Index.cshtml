@@ -1,0 +1,717 @@
+@{
+    ViewData["Title"] = "Trò Chuyện AI";
+}
+
+<div class="container-fluid h-100">
+    <div class="row h-100" style="min-height: calc(100vh - 120px);">
+        <!-- Sidebar -->
+        <div class="col-lg-3 glass-sidebar d-flex flex-column h-100" style="height: calc(100vh - 120px);">
+            <div class="p-3">
+                <button class="btn btn-new-chat w-100 mb-3" onclick="startNewChat()">
+                    <i class="bi bi-plus-lg me-2"></i> Trò Chuyện Mới
+                </button>
+            </div>
+            
+            <div class="flex-grow-1 overflow-auto px-3 pb-3" id="conversationList">
+                <h6 class="text-muted text-uppercase small mb-3">Lịch Sử Trò Chuyện</h6>
+                <div id="historyLoading" class="text-center py-3">
+                    <div class="spinner-border spinner-border-sm text-primary"></div>
+                </div>
+                <!-- Conversations will be loaded here -->
+            </div>
+
+            <div class="p-3 border-top bg-body mt-auto">
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                        <i class="bi bi-person"></i>
+                    </div>
+                    <div class="ms-2">
+                        <div class="small fw-bold">Người dùng</div>
+                        <div class="text-muted" style="font-size: 0.7rem;">Gia sư AI cá nhân</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Area -->
+        <div class="col-lg-9 d-flex flex-column" style="height: calc(100vh - 120px);">
+            <!-- Messages Container -->
+            <div class="flex-grow-1 p-4 overflow-auto" id="chatContainer">
+                <!-- Welcome State -->
+                <div id="welcomeState" class="h-100 d-flex flex-column align-items-center justify-content-center text-center">
+                    <div class="bg-primary bg-opacity-10 p-4 rounded-circle mb-4">
+                        <i class="bi bi-robot text-primary" style="font-size: 3rem;"></i>
+                    </div>
+                    <h2>Tôi có thể giúp gì cho bạn hôm nay?</h2>
+                    <p class="text-muted max-w-500">Đặt câu hỏi về tài liệu của bạn hoặc bất kỳ chủ đề nào. Tôi là gia sư AI luôn sẵn sàng hỗ trợ bạn.</p>
+                    
+                    <div class="row g-3 mt-4 w-100" style="max-width: 600px;">
+                        <div class="col-md-6">
+                            <div class="card h-100 border-dashed cursor-pointer hover-bg-light" onclick="fillInput('Giải thích nội dung tài liệu tôi vừa tải lên')">
+                                <div class="card-body p-3">
+                                    <h6 class="card-title mb-1"><i class="bi bi-file-text me-2"></i>Tóm tắt tài liệu</h6>
+                                    <p class="card-text small text-muted">Nhận các ý chính từ PDF hoặc DOCX của bạn.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100 border-dashed cursor-pointer hover-bg-light" onclick="fillInput('Hãy đặt cho tôi 5 câu hỏi trắc nghiệm để kiểm tra kiến thức')">
+                                <div class="card-body p-3">
+                                    <h6 class="card-title mb-1"><i class="bi bi-patch-question me-2"></i>Kiểm tra kiến thức</h6>
+                                    <p class="card-text small text-muted">Tự động tạo câu hỏi ôn tập từ nội dung học tập.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Messages will appear here -->
+                <div id="messageList" class="d-none"></div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="p-3 border-top bg-body">
+                <div class="max-w-800 mx-auto">
+                    <!-- Document Selector -->
+                    <div id="documentSelectorBar" class="mb-2 d-flex align-items-center gap-2">
+                        <i class="bi bi-book text-primary"></i>
+                        <select class="form-select form-select-sm" id="documentSelector" style="max-width: 320px;" title="Chọn tài liệu để AI sử dụng">
+                            <option value="0">— Không chọn tài liệu —</option>
+                        </select>
+                        <span id="docSelectedBadge" class="badge bg-success d-none">
+                            <i class="bi bi-check-circle me-1"></i>AI sẽ dùng tài liệu này
+                        </span>
+                    </div>
+
+                    <!-- Upload Area -->
+                    <div id="uploadArea" class="mb-2 p-3 border-2 border-dashed rounded-3 text-center d-none" style="border-color: #dee2e6; background-color: #f8f9fa; cursor: pointer; transition: all 0.3s;">
+                        <i class="bi bi-cloud-arrow-up" style="font-size: 1.5rem; color: #6c757d;"></i>
+                        <p class="mb-0 small text-muted mt-2">Kéo thả tài liệu hoặc <span class="text-primary fw-bold">nhấp để chọn</span></p>
+                        <small class="text-muted d-block mt-1">Hỗ trợ: PDF, DOCX, TXT</small>
+                    </div>
+
+                    <!-- Upload Progress -->
+                    <div id="uploadProgress" class="mb-2 d-none">
+                        <div class="progress">
+                            <div id="uploadProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                        </div>
+                        <small class="text-muted" id="uploadStatus">Đang tải lên...</small>
+                    </div>
+
+                    <!-- Uploaded Files -->
+                    <div id="uploadedFiles" class="mb-2"></div>
+
+                    <form id="chatForm">
+                        <div class="floating-pill d-flex align-items-center">
+                            <button class="btn btn-link text-secondary px-3" type="button" id="uploadBtn" title="Tải lên tài liệu">
+                                <i class="bi bi-paperclip fs-5"></i>
+                            </button>
+                            <textarea class="form-control" id="chatInput" placeholder="Hỏi AI Tutor bất cứ điều gì..." rows="1" style="resize: none;"></textarea>
+                            <button class="btn btn-primary rounded-circle d-flex align-items-center justify-content-center ms-2" type="submit" id="sendBtn" style="width: 42px; height: 42px;">
+                                <i class="bi bi-send-fill"></i>
+                            </button>
+                        </div>
+                        <div class="d-flex justify-content-between mt-2 px-1">
+                            <small class="text-muted" style="font-size: 0.7rem;">AI có thể đưa ra câu trả lời không chính xác.</small>
+                            <small class="text-muted" id="currentConvTitle" style="font-size: 0.7rem;"></small>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Hidden file input -->
+            <input type="file" id="fileInput" multiple accept=".pdf,.docx,.txt" style="display: none;">
+
+        </div>
+    </div>
+</div>
+
+<style>
+    :root {
+        --chat-sidebar-bg: rgba(248, 249, 250, 0.95);
+        --chat-msg-user: #0d6efd;
+        --chat-msg-user-text: #ffffff;
+        --chat-msg-ai: #ffffff;
+        --chat-msg-ai-text: #212529;
+    }
+
+    [data-bs-theme="dark"] {
+        --chat-sidebar-bg: rgba(33, 37, 41, 0.9);
+        --chat-msg-user: #0d6efd;
+        --chat-msg-ai: #2b2f32;
+        --chat-msg-ai-text: #f8f9fa;
+    }
+
+    .glass-sidebar {
+        background: var(--chat-sidebar-bg) !important;
+        backdrop-filter: blur(15px);
+        -webkit-backdrop-filter: blur(15px);
+        border-right: 1px solid rgba(0,0,0,0.08) !important;
+    }
+
+    .btn-new-chat {
+        background: linear-gradient(135deg, #6f42c1 0%, #0d6efd 100%);
+        border: none;
+        color: white !important;
+        font-weight: 600;
+        border-radius: 12px;
+        padding: 12px;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(111, 66, 193, 0.2);
+    }
+    .btn-new-chat:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(111, 66, 193, 0.3);
+        filter: brightness(1.1);
+    }
+
+    .max-w-800 { max-width: 800px; }
+    .max-w-500 { max-width: 500px; }
+    
+    #messageList { max-width: 850px; margin: 0 auto; padding-bottom: 2rem; }
+    
+    .message { 
+        margin-bottom: 1.5rem; 
+        display: flex; 
+        flex-direction: column;
+        animation: chatSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); 
+    }
+
+    @@keyframes chatSlideIn { 
+        from { opacity: 0; transform: translateY(15px); } 
+        to { opacity: 1; transform: translateY(0); } 
+    }
+    
+    .message-header { display: flex; align-items: center; margin-bottom: 6px; }
+    .message-avatar { 
+        width: 28px; height: 28px; border-radius: 6px; flex-shrink: 0; 
+        display: flex; align-items: center; justify-content: center; 
+        font-size: 0.8rem;
+    }
+    .user-avatar { background: #6c757d; color: white; }
+    .ai-avatar { background: linear-gradient(135deg, #10a37f, #0d6efd); color: white; }
+    
+    .bubble { 
+        padding: 0.85rem 1.1rem; 
+        max-width: 85%; 
+        line-height: 1.6;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        font-size: 0.95rem;
+    }
+
+    /* Tin nhắn User: Bo góc tròn mềm mại */
+    .message-user { align-self: flex-end; }
+    .message-user .bubble { 
+        background-color: var(--chat-msg-user);
+        color: var(--chat-msg-user-text);
+        border-radius: 18px 18px 4px 18px;
+    }
+    .message-user .message-header { flex-direction: row-reverse; }
+    .message-user .message-header .ms-2 { margin-right: 0.5rem !important; margin-left: 0 !important; }
+
+    /* Tin nhắn AI: Góc vuông sắc nét theo yêu cầu */
+    .message-ai { align-self: flex-start; }
+    .message-ai .bubble { 
+        background-color: var(--chat-msg-ai);
+        color: var(--chat-msg-ai-text);
+        border: 1px solid rgba(0,0,0,0.05);
+        border-radius: 0 !important; /* GÓC VUÔNG TUYỆT ĐỐI */
+    }
+
+    .message-role { font-weight: 700; font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; }
+    
+    .message-content { 
+        font-size: 0.98rem; 
+        white-space: pre-wrap; /* Quan trọng để hiển thị xuống dòng */
+        word-break: break-word;
+        margin-top: 6px;
+    }
+    
+    .conversation-item { 
+        padding: 0.75rem 1rem; border-radius: 10px; margin-bottom: 5px; 
+        cursor: pointer; transition: all 0.2s; position: relative;
+    }
+    .conversation-item:hover { background-color: rgba(0,0,0,0.05); }
+    .conversation-item.active { 
+        background-color: #ffffff; 
+        box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        border: 1px solid rgba(0,0,0,0.05);
+        color: var(--chat-msg-user);
+    }
+    [data-bs-theme="dark"] .conversation-item.active { background-color: #2b2f32; border-color: #3d4246; }
+
+    .floating-pill {
+        background: var(--chat-sidebar-bg);
+        backdrop-filter: blur(20px);
+        border-radius: 20px;
+        padding: 8px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        border: 1px solid rgba(0,0,0,0.1);
+    }
+
+    #chatInput { background: transparent !important; box-shadow: none !important; border: none !important; }
+    
+    .btn-delete-conv { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); opacity: 0; color: #dc3545; transition: 0.2s; }
+    .conversation-item:hover .btn-delete-conv { opacity: 0.6; }
+    .btn-delete-conv:hover { opacity: 1 !important; }
+
+    textarea#chatInput::-webkit-scrollbar { width: 0; }
+</style>
+
+<script>
+    let currentConversationId = 0;
+    let currentDocumentId = 0;
+    const messageList = document.getElementById('messageList');
+    const welcomeState = document.getElementById('welcomeState');
+    const chatInput = document.getElementById('chatInput');
+    const conversationList = document.getElementById('conversationList');
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadConversations();
+        loadDocumentOptions();
+
+        // Theo dõi thay đổi tài liệu được chọn
+        document.getElementById('documentSelector').addEventListener('change', function() {
+            currentDocumentId = parseInt(this.value) || 0;
+            const badge = document.getElementById('docSelectedBadge');
+            badge.classList.toggle('d-none', currentDocumentId === 0);
+        });
+        
+        // Auto-expand textarea
+        chatInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+            if (this.scrollHeight > 200) {
+                this.style.overflowY = 'scroll';
+                this.style.height = '200px';
+            } else {
+                this.style.overflowY = 'hidden';
+            }
+        });
+
+        // Enter to submit (Shift+Enter for newline)
+        chatInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                document.getElementById('chatForm').dispatchEvent(new Event('submit'));
+            }
+        });
+    });
+
+    async function loadConversations() {
+        try {
+            const res = await fetch('/Chat/History');
+            const data = await res.json();
+            
+            document.getElementById('historyLoading')?.remove();
+            
+            // Clear existing except header
+            const items = conversationList.querySelectorAll('.conversation-item');
+            items.forEach(el => el.remove());
+            
+            if (data.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'text-center text-muted py-3 small';
+                empty.id = 'historyEmpty';
+                empty.textContent = 'Chưa có lịch sử';
+                conversationList.appendChild(empty);
+                return;
+            }
+
+            document.getElementById('historyEmpty')?.remove();
+
+            data.forEach(conv => {
+                const item = document.createElement('div');
+                item.className = `conversation-item ${conv.conversationId === currentConversationId ? 'active' : ''}`;
+                item.dataset.id = conv.conversationId;
+                item.onclick = () => switchConversation(conv.conversationId, conv.title);
+                
+                item.innerHTML = `
+                    <div class="conversation-title">${conv.title}</div>
+                    <div class="conversation-date">${conv.updatedDate}</div>
+                    <button class="btn btn-link btn-sm btn-delete-conv p-0" onclick="event.stopPropagation(); deleteConv(${conv.conversationId})">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                `;
+                conversationList.appendChild(item);
+            });
+        } catch (err) {
+            console.error('Failed to load history', err);
+        }
+    }
+
+    function switchConversation(id, title) {
+        currentConversationId = id;
+        document.querySelectorAll('.conversation-item').forEach(el => {
+            el.classList.toggle('active', el.dataset.id == id);
+        });
+        
+        document.getElementById('currentConvTitle').textContent = title;
+        welcomeState.classList.add('d-none');
+        messageList.classList.remove('d-none');
+        messageList.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>';
+        
+        loadMessages(id);
+    }
+
+    async function loadMessages(id) {
+        try {
+            const res = await fetch(`/Chat/GetMessages?conversationId=${id}`);
+            const messages = await res.json();
+            
+            messageList.innerHTML = '';
+            messages.forEach(msg => {
+                addMessageToUI('user', msg.question);
+                addMessageToUI('ai', msg.answer);
+            });
+            
+            scrollToBottom();
+        } catch (err) {
+            messageList.innerHTML = '<div class="alert alert-danger">Lỗi khi tải tin nhắn</div>';
+        }
+    }
+
+    function startNewChat() {
+        currentConversationId = 0;
+        document.querySelectorAll('.conversation-item').forEach(el => el.classList.remove('active'));
+        document.getElementById('currentConvTitle').textContent = '';
+        welcomeState.classList.remove('d-none');
+        messageList.classList.add('d-none');
+        messageList.innerHTML = '';
+        chatInput.value = '';
+        chatInput.style.height = 'auto';
+        chatInput.focus();
+        // Giữ nguyên tài liệu đã chọn để tiếp tục dùng cho cuộc trò chuyện mới
+    }
+
+    async function loadDocumentOptions() {
+        try {
+            const res = await fetch('/Documents/GetUserDocuments');
+            if (!res.ok) return;
+            const docs = await res.json();
+            const sel = document.getElementById('documentSelector');
+            sel.innerHTML = '<option value="0">— Không chọn tài liệu —</option>';
+            docs.forEach(doc => {
+                const opt = document.createElement('option');
+                opt.value = doc.documentId;
+                opt.textContent = doc.fileName;
+                sel.appendChild(opt);
+            });
+        } catch (e) {
+            // Bỏ qua lỗi load tài liệu
+        }
+    }
+
+    function fillInput(text) {
+        chatInput.value = text;
+        chatInput.dispatchEvent(new Event('input'));
+        chatInput.focus();
+    }
+
+    document.getElementById('chatForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = chatInput.value.trim();
+        if (!text) return;
+
+        // UI Updates
+        if (welcomeState && !welcomeState.classList.contains('d-none')) {
+            welcomeState.classList.add('d-none');
+            messageList.classList.remove('d-none');
+        }
+
+        addMessageToUI('user', text);
+        chatInput.value = '';
+        chatInput.style.height = 'auto';
+        
+        const thinkingId = 'thinking_' + Date.now();
+        addThinkingUI(thinkingId);
+        scrollToBottom();
+
+        try {
+            const formData = new URLSearchParams();
+            formData.append('message', text);
+            formData.append('conversationId', currentConversationId);
+            // Luôn gửi documentId nếu người dùng đã chọn tài liệu
+            if (currentDocumentId > 0) {
+                formData.append('documentId', currentDocumentId);
+            }
+
+            const res = await fetch('/Chat/SendMessage', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: formData
+            });
+
+            const data = await res.json();
+            document.getElementById(thinkingId)?.remove();
+
+            if (data.success) {
+                addMessageToUI('ai', data.response);
+                if (currentConversationId === 0) {
+                    currentConversationId = data.conversationId;
+                }
+                loadConversations(); // Refresh list
+            } else {
+                addMessageToUI('ai', 'Lỗi: ' + data.message, true);
+            }
+        } catch (err) {
+            document.getElementById(thinkingId)?.remove();
+            addMessageToUI('ai', 'Lỗi kết nối: ' + err.message, true);
+        }
+        
+        scrollToBottom();
+    });
+
+    function addMessageToUI(role, content, isError = false) {
+        const div = document.createElement('div');
+        div.className = `message message-${role}`;
+        
+        const avatarClass = role === 'user' ? 'user-avatar' : 'ai-avatar';
+        const icon = role === 'user' ? 'bi-person' : 'bi-robot';
+        const roleName = role === 'user' ? 'BẠN' : 'AI TUTOR';
+        
+        if (role === 'user') {
+            div.innerHTML = `
+                <div class="message-header">
+                    <div class="message-avatar ${avatarClass}">
+                        <i class="bi ${icon}"></i>
+                    </div>
+                    <div class="message-role text-muted ms-2">${roleName}</div>
+                </div>
+                <div class="bubble">
+                    <div class="message-content ${isError ? 'text-danger' : ''}">${escapeHtml(content)}</div>
+                </div>
+            `;
+        } else {
+            // AI: Không dùng bong bóng (về như cũ)
+            div.innerHTML = `
+                <div class="message-header">
+                    <div class="message-avatar ${avatarClass}">
+                        <i class="bi ${icon}"></i>
+                    </div>
+                    <div class="message-role text-muted ms-2">${roleName}</div>
+                </div>
+                <div class="message-content ps-1 ${isError ? 'text-danger' : ''}" style="line-height:1.7;">${escapeHtml(content)}</div>
+            `;
+        }
+        
+        messageList.appendChild(div);
+    }
+
+    function addThinkingUI(id) {
+        const div = document.createElement('div');
+        div.className = 'message message-ai';
+        div.id = id;
+        div.innerHTML = `
+            <div class="message-header">
+                <div class="message-avatar ai-avatar">
+                    <i class="bi bi-robot"></i>
+                </div>
+                <div class="message-role text-muted ms-2">AI TUTOR</div>
+            </div>
+            <div class="message-content ps-1">
+                <div class="spinner-grow spinner-grow-sm text-primary"></div> 
+                <span class="ms-2">Đang suy nghĩ...</span>
+            </div>
+        `;
+        messageList.appendChild(div);
+    }
+
+    function scrollToBottom() {
+        const container = document.getElementById('chatContainer');
+        container.scrollTop = container.scrollHeight;
+    }
+
+    async function deleteConv(id) {
+        confirmDelete('Xóa cuộc trò chuyện?', 'Toàn bộ nội dung trò chuyện này sẽ bị xóa vĩnh viễn.', async () => {
+            try {
+                const res = await fetch('/Chat/DeleteConversation/' + id, { method: 'POST' });
+                const data = await res.json();
+                if (data.success) {
+                    if (currentConversationId === id) startNewChat();
+                    loadConversations();
+                    Toast.fire({ icon: 'success', title: 'Đã xóa cuộc trò chuyện', ...getSwalConfig() });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'Lỗi', text: data.message, ...getSwalConfig() });
+                }
+            } catch (err) {
+                Swal.fire({ icon: 'error', title: 'Lỗi kết nối', text: err.message, ...getSwalConfig() });
+            }
+        });
+    }
+
+    function escapeHtml(text) {
+        const p = document.createElement('p');
+        p.textContent = text;
+        return p.innerHTML;
+    }
+
+    // Upload functionality
+    const fileInput = document.getElementById('fileInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const uploadArea = document.getElementById('uploadArea');
+    const uploadedFiles = document.getElementById('uploadedFiles');
+    const uploadProgress = document.getElementById('uploadProgress');
+    const uploadProgressBar = document.getElementById('uploadProgressBar');
+    const uploadStatus = document.getElementById('uploadStatus');
+
+    uploadBtn.addEventListener('click', () => {
+        fileInput.click();
+    });
+
+    fileInput.addEventListener('change', (e) => {
+        handleFiles(e.target.files);
+    });
+
+    uploadArea.addEventListener('click', () => {
+        fileInput.click();
+    });
+
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.style.borderColor = '#0d6efd';
+        uploadArea.style.backgroundColor = '#e7f1ff';
+    });
+
+    uploadArea.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        uploadArea.style.borderColor = '#dee2e6';
+        uploadArea.style.backgroundColor = '#f8f9fa';
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.style.borderColor = '#dee2e6';
+        uploadArea.style.backgroundColor = '#f8f9fa';
+        handleFiles(e.dataTransfer.files);
+    });
+
+    async function handleFiles(files) {
+        if (files.length === 0) return;
+
+        uploadArea.classList.remove('d-none');
+        uploadProgress.classList.add('d-none');
+        uploadedFiles.innerHTML = '';
+
+        for (const file of files) {
+            // Validate file type
+            const validTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain'];
+            if (!validTypes.includes(file.type)) {
+                showUploadError(`File "${file.name}" không được hỗ trợ. Chỉ chấp nhận PDF, DOCX, TXT.`);
+                continue;
+            }
+
+            // Validate file size (max 10MB)
+            if (file.size > 10 * 1024 * 1024) {
+                showUploadError(`File "${file.name}" quá lớn. Tối đa 10MB.`);
+                continue;
+            }
+
+            await uploadFile(file);
+        }
+
+        fileInput.value = '';
+    }
+
+    async function uploadFile(file) {
+        const formData = new FormData();
+        formData.append('docTitle', file.name.replace(/\.[^/.]+$/, '')); // Tên file không có extension
+        formData.append('fileInput', file);
+
+        try {
+            uploadProgress.classList.remove('d-none');
+            uploadStatus.textContent = `Đang tải lên ${file.name}...`;
+            uploadProgressBar.style.width = '50%';
+
+            const res = await fetch('/Documents/Upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            uploadProgressBar.style.width = '100%';
+
+            if (res.ok) {
+                const data = await res.json();
+                
+                setTimeout(async () => {
+                    uploadProgress.classList.add('d-none');
+                    uploadArea.classList.add('d-none');
+                    uploadProgressBar.style.width = '0%';
+                    
+                    // Cập nhật conversation ID và documentId nếu có
+                    if (data.conversationId) {
+                        currentConversationId = data.conversationId;
+                    }
+                    if (data.documentId) {
+                        // Tự động chọn tài liệu vừa upload trong dropdown
+                        currentDocumentId = data.documentId;
+                        const sel = document.getElementById('documentSelector');
+                        // Tải lại danh sách tài liệu rồi chọn tài liệu vừa upload
+                        await loadDocumentOptions();
+                        sel.value = data.documentId;
+                        sel.dispatchEvent(new Event('change'));
+                    }
+                    
+                    // Tải lại cuộc trò chuyện và danh sách
+                    if (currentConversationId > 0) {
+                        loadMessages(currentConversationId);
+                        loadConversations();
+                        welcomeState.classList.add('d-none');
+                        messageList.classList.remove('d-none');
+                    }
+                    
+                    uploadedFiles.innerHTML = '';
+                }, 500);
+            } else {
+                const errorData = await res.json();
+                showUploadError(`Lỗi: ${errorData.message || 'Lỗi khi tải lên ' + file.name}`);
+            }
+        } catch (err) {
+            showUploadError(`Lỗi: ${err.message}`);
+        }
+    }
+
+    function appendUploadedFile(fileName, documentId, isSuccess) {
+        const item = document.createElement('div');
+        item.className = `alert ${isSuccess ? 'alert-success' : 'alert-warning'} d-flex align-items-center gap-2 mb-2`;
+        item.innerHTML = `
+            <i class="bi ${isSuccess ? 'bi-check-circle' : 'bi-exclamation-circle'}"></i>
+            <span class="flex-grow-1">${fileName}</span>
+            ${isSuccess ? `<button type="button" class="btn-close" onclick="this.closest('.alert').remove()"></button>` : ''}
+        `;
+        uploadedFiles.appendChild(item);
+    }
+
+    function showUploadError(message) {
+        const item = document.createElement('div');
+        item.className = 'alert alert-danger d-flex align-items-center gap-2 mb-2';
+        item.innerHTML = `
+            <i class="bi bi-exclamation-triangle"></i>
+            <span class="flex-grow-1">${message}</span>
+            <button type="button" class="btn-close" onclick="this.closest('.alert').remove()"></button>
+        `;
+        uploadedFiles.appendChild(item);
+    }
+
+    function showChatMessage(message) {
+        if (welcomeState && !welcomeState.classList.contains('d-none')) {
+            welcomeState.classList.add('d-none');
+            messageList.classList.remove('d-none');
+        }
+        addMessageToUI('ai', message);
+        scrollToBottom();
+    }
+
+    // Toggle upload area visibility on focus/blur
+    chatInput.addEventListener('focus', () => {
+        uploadArea.classList.remove('d-none');
+    });
+
+    chatInput.addEventListener('blur', () => {
+        setTimeout(() => {
+            if (uploadedFiles.innerHTML === '') {
+                uploadArea.classList.add('d-none');
+            }
+        }, 200);
+    });
+</script>
